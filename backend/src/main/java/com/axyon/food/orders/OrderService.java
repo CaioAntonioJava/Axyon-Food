@@ -3,6 +3,7 @@ package com.axyon.food.orders;
 import com.axyon.food.catalog.*;
 import com.axyon.food.restaurants.*;
 import com.axyon.food.identity.Member;
+import com.axyon.food.media.Photos;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.*;
@@ -20,13 +21,21 @@ public class OrderService {
     private final Products products;
     private final Restaurants restaurants;
 
-    OrderService(Orders orders, Products products, Restaurants restaurants) {
+    private final Photos photos;
+    OrderService(Orders orders, Products products, Restaurants restaurants, Photos photos) {
+        this.photos = photos;
         this.orders = orders;
         this.products = products;
         this.restaurants = restaurants;
     }
 
-    public record Item(@Positive long productId, @Min(1) @Max(50) int quantity) {}
+    public record Item(@Positive long productId, @Min(1) @Max(50) int quantity,
+                       @Size(max=45) String size, @Size(max=12) List<@NotBlank @Size(max=45) String> extras) {
+        public Item(long productId, int quantity) { this(productId, quantity, null, List.of()); }
+        public Item {
+            extras = extras == null ? List.of() : extras;
+        }
+    }
     public record Request(@NotBlank @Size(max=60) String customer, @NotNull Mode mode,
                           @Size(max=240) String address, @Size(max=240) String note,
                           long slot, @NotEmpty @Size(max=50) List<@NotNull @Valid Item> items,
@@ -37,7 +46,7 @@ public class OrderService {
     }
     public record Slot(long time, int left) {}
     public record Menu(String slug, String name, int deliveryFee, boolean paused,
-                       List<Product> products, List<Slot> slots) {}
+                       List<Product> products, List<Slot> slots, String accent, String tagline, String logo) {}
     record Ticket(long id, String token, String customer, Mode mode, String address, String note,
                   long slot, long created, Stage stage, int total, List<Line> items) {
         Ticket(FoodOrder o) {
@@ -48,8 +57,10 @@ public class OrderService {
     record Tracking(long id, Mode mode, long slot, Stage stage, int total, List<Line> items) {}
     record Dashboard(Menu menu, int capacity, List<Ticket> orders, Member user) {}
     record Settings(@Min(1) @Max(100) int capacity, @NotNull Boolean paused,
-                    @Size(max=100) @Pattern(regexp=".*\\S.*") String name, @Min(0) @Max(100000) Integer deliveryFee) {
-        Settings(int capacity, boolean paused) { this(capacity, paused, null, null); }
+                    @Size(max=100) @Pattern(regexp=".*\\S.*") String name, @Min(0) @Max(100000) Integer deliveryFee,
+                    @Pattern(regexp="#[0-9A-Fa-f]{6}") String accent, @Size(max=140) String tagline,
+                    @Size(max=1000000) String logo) {
+        Settings(int capacity, boolean paused) { this(capacity, paused, null, null, null, null, null); }
     }
     record Change(@NotNull Stage expected, boolean cancel) {}
 
@@ -59,7 +70,7 @@ public class OrderService {
 
     private Menu menu(Restaurant restaurant) {
         return new Menu(restaurant.slug(), restaurant.name(), restaurant.deliveryFee(), restaurant.paused(),
-            products.findByRestaurantIdAndAvailableTrueOrderById(restaurant.id()), slots(restaurant));
+            products.sellable(restaurant.id()), slots(restaurant), restaurant.accent(), restaurant.tagline(), restaurant.logo());
     }
 
     private List<Slot> slots(Restaurant restaurant) {
@@ -76,10 +87,11 @@ public class OrderService {
         var tenant = user.restaurantId();
         var restaurant = restaurants.findById(tenant).orElseThrow(OrderService::missing);
         if (user.kitchen()) {
-            var menu = new Menu(restaurant.slug(), restaurant.name(), 0, restaurant.paused(), List.of(), List.of());
+            var menu = new Menu(restaurant.slug(), restaurant.name(), 0, restaurant.paused(), List.of(), List.of(),
+                restaurant.accent(), restaurant.tagline(), restaurant.logo());
             var queue = orders.findByRestaurantIdAndStageInOrderByIdDesc(tenant, List.of(Stage.PREPARING, Stage.READY))
                 .stream().map(o -> new Ticket(o.id, "", "", o.mode, "", o.note, o.slot, o.created, o.stage, 0,
-                    o.items.stream().map(i -> new Line(i.productId(), i.name(), 0, i.quantity())).toList())).toList();
+                    o.items.stream().map(i -> new Line(i.productId(), i.name(), 0, i.quantity(), i.lineNo(), i.details())).toList())).toList();
             return new Dashboard(menu, 0, queue, user);
         }
         var tickets = orders.findByRestaurantIdOrderByIdDesc(tenant).stream().map(Ticket::new).toList();
@@ -91,6 +103,7 @@ public class OrderService {
         var restaurant = restaurants.findLockedById(tenant).orElseThrow(OrderService::missing);
         restaurant.configure(settings.capacity(), settings.paused());
         restaurant.updateProfile(settings.name(), settings.deliveryFee());
+        restaurant.brand(settings.accent(), settings.tagline(), photos.replace(tenant, restaurant.logo(), settings.logo()));
     }
 
     @Transactional
@@ -114,13 +127,19 @@ public class OrderService {
             order.total = restaurant.deliveryFee();
         }
 
-        var catalog = products.findByRestaurantIdAndAvailableTrueOrderById(restaurant.id()).stream()
+        var catalog = products.sellable(restaurant.id()).stream()
             .collect(Collectors.toMap(Product::getId, p -> p));
+        var quantities = new HashMap<Long,Integer>();
         for (var item : request.items()) {
-            var product = catalog.remove(item.productId());
-            if (product == null) throw invalid("Item indisponível ou repetido. Revise seu pedido.");
-            order.items.add(new Line(product.getId(), product.getName(), product.getPrice(), item.quantity()));
-            order.total = Math.addExact(order.total, Math.multiplyExact(product.getPrice(), item.quantity()));
+            var product = catalog.get(item.productId());
+            if (product == null) throw invalid("Item indisponível. Revise seu pedido.");
+            if (quantities.merge(item.productId(), item.quantity(), Integer::sum) > 50) {
+                throw invalid("O limite é de 50 unidades por produto.");
+            }
+            var selection = product.getOptions().select(product.getPrice(), item.size(), item.extras(), catalog);
+            order.items.add(new Line(product.getId(), product.getName(), selection.unitPrice(), item.quantity(),
+                order.items.size(), selection.details()));
+            order.total = Math.addExact(order.total, Math.multiplyExact(selection.unitPrice(), item.quantity()));
         }
         if (request.expectedTotal() != null && request.expectedTotal() != order.total) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "O preço mudou. Revise o total antes de confirmar.");

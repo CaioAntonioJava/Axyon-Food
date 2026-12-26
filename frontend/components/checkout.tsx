@@ -1,8 +1,27 @@
 "use client";
 import { FormEvent, useState } from "react";
-import { Minus, Plus, Bike, ShoppingBag, Clock3 } from "lucide-react";
-import { api, date, hour, Menu, message, Mode, money } from "../lib/food";
+import { Bike, ShoppingBag, Clock3 } from "lucide-react";
+import {
+  api,
+  date,
+  hour,
+  Menu,
+  message,
+  Mode,
+  money,
+  imageUrl,
+  Product,
+} from "../lib/food";
 import { ErrorText } from "./shared";
+import {
+  bundle,
+  CartLine,
+  Choices,
+  custom,
+  line,
+  revision,
+  Stepper,
+} from "./choices";
 
 export function Checkout({
   menu,
@@ -13,7 +32,9 @@ export function Checkout({
   onPlaced: (token: string) => void;
   reload: () => void;
 }) {
-  const [cart, setCart] = useState<Record<number, number>>({});
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [picker, setPicker] = useState<number>();
+  const current = menu.products.find((p) => p.id === picker);
   const [mode, setMode] = useState<Mode>("PICKUP");
   const [slot, setSlot] = useState(0);
   const [error, setError] = useState("");
@@ -21,23 +42,88 @@ export function Checkout({
   const [category, setCategory] = useState("");
   const categories = Array.from(new Set(menu.products.map((p) => p.category)));
   const active = categories.includes(category) ? category : "";
-  const removed = Object.entries(cart).some(
-    ([id, qty]) => qty > 0 && !menu.products.some((p) => p.id === Number(id)),
+  function valid(item: CartLine) {
+    const p = menu.products.find((p) => p.id === item.productId);
+    return p && revision(p, menu.products) === item.revision;
+  }
+  const removed = cart.some((c) => !valid(c));
+  const subtotal = cart.reduce(
+    (sum, item) => sum + item.quantity * item.unitPrice,
+    0,
   );
-  const chosen = menu.products.filter((p) => cart[p.id] > 0);
-  const subtotal = chosen.reduce((sum, p) => sum + cart[p.id] * p.price, 0);
+  const quantity = (id: number) =>
+    cart.filter((i) => i.productId === id).reduce((n, i) => n + i.quantity, 0);
   const fee = mode === "DELIVERY" ? menu.deliveryFee : 0;
   const available = menu.slots.some((s) => s.left > 0);
   const validSlot = menu.slots.some((s) => s.time === slot && s.left > 0);
-  function adjust(id: number, step: number) {
-    setCart((old) => ({
-      ...old,
-      [id]: Math.max(0, Math.min(50, (old[id] || 0) + step)),
-    }));
+  function adjust(item: CartLine, step: number) {
+    const existing = cart.find((c) => c.key === item.key);
+    if (
+      step > 0 &&
+      (removed ||
+        quantity(item.productId) >= 50 ||
+        (!existing && cart.length >= 50))
+    )
+      return;
+    if (!existing && step > 0) setCart([...cart, item]);
+    else
+      setCart(
+        cart
+          .map((c) =>
+            c.key === item.key ? { ...c, quantity: c.quantity + step } : c,
+          )
+          .filter((c) => c.quantity > 0),
+      );
+  }
+  function entry(p: Product) {
+    const count = quantity(p.id);
+    const disabled = removed || count >= 50 || cart.length >= 50;
+    return (
+      <article className="row spread product" key={p.id}>
+        {p.photo && (
+          <img
+            className="food-photo"
+            src={imageUrl(p.photo)}
+            alt={p.name}
+            loading="lazy"
+          />
+        )}
+        <div className="product-text">
+          {p.options.combo.length > 0 && (
+            <small className="combo-badge">Combo</small>
+          )}
+          <h3>{p.name}</h3>
+          {p.description && <p>{p.description}</p>}
+          {p.options.combo.length > 0 && <p>{bundle(p, menu.products)}</p>}
+          <strong>
+            {custom(p) ? "A partir de " : ""}
+            {money(p.price)}
+          </strong>
+        </div>
+        {custom(p) ? (
+          <button
+            type="button"
+            className="choose"
+            disabled={disabled}
+            aria-label={"Escolher " + p.name}
+            onClick={() => setPicker(p.id)}
+          >
+            Escolher{count > 0 ? " (" + count + ")" : ""}
+          </button>
+        ) : (
+          <Stepper
+            label={p.name}
+            value={count}
+            disabled={disabled}
+            change={(step) => adjust(line(p, menu.products), step)}
+          />
+        )}
+      </article>
+    );
   }
   async function place(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || !validSlot || !chosen.length || removed) return;
+    if (busy || !validSlot || !cart.length || removed) return;
     const form = new FormData(e.currentTarget);
     setBusy(true);
     try {
@@ -51,7 +137,12 @@ export function Checkout({
           note: form.get("note"),
           slot,
           expectedTotal: subtotal + fee,
-          items: chosen.map((p) => ({ productId: p.id, quantity: cart[p.id] })),
+          items: cart.map(({ productId, quantity, size, extras }) => ({
+            productId,
+            quantity,
+            size,
+            extras,
+          })),
         },
       );
       onPlaced(result.token);
@@ -83,34 +174,19 @@ export function Checkout({
         )}
         {menu.products
           .filter((p) => !active || active === p.category)
-          .map((p) => (
-            <article className="row spread product" key={p.id}>
-              <div>
-                <h3>{p.name}</h3>
-                <p>{p.description}</p>
-                <strong>{money(p.price)}</strong>
-              </div>
-              <div className="row quantity">
-                <button
-                  type="button"
-                  aria-label={"Remover " + p.name}
-                  disabled={!cart[p.id]}
-                  onClick={() => adjust(p.id, -1)}
-                >
-                  <Minus />
-                </button>
-                {cart[p.id] || 0}
-                <button
-                  type="button"
-                  aria-label={"Adicionar " + p.name}
-                  disabled={cart[p.id] === 50}
-                  onClick={() => adjust(p.id, 1)}
-                >
-                  <Plus />
-                </button>
-              </div>
-            </article>
-          ))}
+          .map(entry)}
+        {current && (
+          <Choices
+            key={revision(current, menu.products)}
+            product={current}
+            products={menu.products}
+            close={() => setPicker(undefined)}
+            add={(item) => {
+              adjust(item, 1);
+              setPicker(undefined);
+            }}
+          />
+        )}
       </div>
       <section className="stack summary">
         <h2>Seu pedido</h2>
@@ -185,11 +261,24 @@ export function Checkout({
           <input name="note" placeholder="Ex. sem cebola" maxLength={240} />
         </label>
         <div className="bill">
-          {chosen.map((p) => (
-            <p key={p.id} className="row spread">
-              {cart[p.id]}× {p.name}
-              <span>{money(p.price * cart[p.id])}</span>
-            </p>
+          {cart.map((item) => (
+            <div className="cart-item" key={item.key}>
+              <p className="row spread">
+                {item.name}
+                <span>{money(item.unitPrice * item.quantity)}</span>
+              </p>
+              {item.details && <small>{item.details}</small>}
+              {valid(item) ? (
+                <Stepper
+                  value={item.quantity}
+                  label={item.name + " do carrinho"}
+                  disabled={removed || quantity(item.productId) >= 50}
+                  change={(step) => adjust(item, step)}
+                />
+              ) : (
+                <small>Alterado ou indisponível</small>
+              )}
+            </div>
           ))}
           <p className="row spread">
             Subtotal <span>{money(subtotal)}</span>
@@ -207,23 +296,21 @@ export function Checkout({
         <ErrorText text={error} />
         {removed && (
           <>
-            <ErrorText text="Um item ficou indisponível. Revise seu pedido." />
+            <ErrorText text="O cardápio mudou. Remova os itens alterados e refaça a escolha." />
             <button
               type="button"
               onClick={() => {
-                setCart(
-                  Object.fromEntries(chosen.map((p) => [p.id, cart[p.id]])),
-                );
+                setCart(cart.filter(valid));
                 setError("");
               }}
             >
-              Remover itens indisponíveis
+              Remover itens alterados
             </button>
           </>
         )}
         <button
           className="primary"
-          disabled={busy || !subtotal || !validSlot || removed}
+          disabled={busy || !subtotal || !validSlot || removed || !!current}
         >
           {menu.paused
             ? "Loja pausada"

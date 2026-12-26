@@ -29,7 +29,13 @@ export function Modal({
     return () => el.close();
   }, []);
   return (
-    <dialog ref={ref} onCancel={close}>
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        e.stopPropagation();
+        close();
+      }}
+    >
       <div className="row spread dialog-title">
         <h2>{title}</h2>
         <button className="icon" aria-label="Fechar" onClick={close}>
@@ -50,9 +56,12 @@ export function Lines({
   return (
     <div className="lines">
       {order.items.map((i) => (
-        <div className="row" key={i.productId}>
+        <div className="row" key={i.productId + "-" + i.lineNo}>
           <b>{i.quantity}×</b>
-          <span>{i.name}</span>
+          <span>
+            {i.name}
+            {i.details && <small className="line-spec">{i.details}</small>}
+          </span>
           {prices && <small>{money(i.unitPrice * i.quantity)}</small>}
         </div>
       ))}

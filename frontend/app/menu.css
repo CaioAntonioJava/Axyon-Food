@@ -1,0 +1,246 @@
+.photo-field {
+  display: grid;
+  gap: 8px;
+}
+.photo-field img,
+.thumbnail,
+.food-photo,
+.store-logo {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 12px;
+  flex: none;
+}
+.thumbnail {
+  float: left;
+  margin-right: 14px;
+}
+.photo-field .pick {
+  position: relative;
+  background: var(--light);
+  padding: 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.pick input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+.pick:focus-within {
+  outline: 2px solid var(--accent);
+}
+.personalization,
+.option-group {
+  border-top: 1px solid var(--stroke);
+  padding-top: 16px;
+}
+.personalization input[type="color"] {
+  padding: 2px;
+  height: 38px;
+  width: 68px;
+}
+.option-group {
+  display: grid;
+  gap: 9px;
+}
+.option-group button {
+  font-size: 12px;
+  padding: 8px;
+}
+.option-editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 112px auto;
+  align-items: center;
+  gap: 8px;
+}
+.option-editor label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  color: var(--muted);
+  font-size: 12px;
+}
+.option-editor input,
+.option-editor select {
+  padding: 10px 8px;
+  width: 100%;
+  color: var(--ink);
+}
+.option-editor label input {
+  font-size: 14px;
+}
+.storefront header {
+  padding: 20px 22px;
+  border-top: 5px solid var(--accent);
+  border-radius: 16px;
+  background: linear-gradient(
+    110deg,
+    #fff 38%,
+    color-mix(in srgb, var(--accent) 10%, white)
+  );
+  box-shadow: 0 1px 3px #17203010;
+}
+.storefront header p {
+  font-size: 15px;
+  color: var(--ink);
+  margin: 4px 0;
+}
+.storefront header .symbol,
+.storefront .category-tabs [aria-pressed="true"],
+.storefront button.primary,
+.storefront .choose {
+  background: var(--accent);
+  border-color: transparent;
+  color: var(--on-accent);
+}
+.storefront footer {
+  display: flex;
+  justify-content: center;
+  margin: 38px 0 0;
+}
+.storefront footer .brand {
+  font-size: 18px;
+  margin-bottom: 0;
+}
+.storefront footer .brand span {
+  width: 32px;
+  height: 32px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.storefront footer .brand strong {
+  color: inherit;
+}
+.storefront .mode [aria-pressed="true"],
+.storefront .quantity button {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--stroke));
+  background: color-mix(in srgb, var(--accent) 8%, white);
+}
+.storefront .primary:hover,
+.storefront .choose:hover {
+  filter: brightness(0.95);
+}
+.storefront .food-photo,
+.store-logo,
+.storefront header .symbol {
+  height: 82px;
+  width: 82px;
+  border-radius: 16px;
+}
+.store-logo {
+  object-fit: contain;
+  background: white;
+}
+.product-text {
+  flex: 1;
+  min-width: 0;
+}
+.choose {
+  font-size: 13px;
+  padding: 10px;
+}
+.combo-badge {
+  display: inline-block;
+  background: #f1eaff;
+  color: #6f4bb5;
+  font-size: 11px;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+.cart-item {
+  display: grid;
+  gap: 5px;
+  border-bottom: 1px solid var(--stroke);
+  padding-bottom: 10px;
+}
+.cart-item p {
+  color: var(--ink);
+  font-weight: 600;
+}
+.cart-item small,
+.line-spec {
+  overflow-wrap: anywhere;
+  display: block;
+  font-size: 12px;
+}
+.cart-item .quantity {
+  margin-top: 4px;
+}
+.cart-item .quantity button {
+  padding: 4px;
+}
+.choices img {
+  width: 100%;
+  object-fit: cover;
+  max-height: 180px;
+  border-radius: 12px;
+}
+.choices fieldset {
+  border: none;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.choices legend {
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+.choices label {
+  cursor: pointer;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--stroke);
+  overflow-wrap: anywhere;
+}
+.choices label b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.choices label:has(:disabled) {
+  opacity: 0.55;
+}
+.choices input {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin: 0;
+}
+.storefront .summary {
+  max-height: calc(100svh - 36px);
+  overflow: auto;
+}
+@media (max-width: 760px) {
+  .storefront .summary {
+    max-height: none;
+    overflow: visible;
+  }
+  .storefront header {
+    padding: 14px;
+  }
+  .storefront header .symbol,
+  .store-logo,
+  .storefront .food-photo {
+    width: 60px;
+    height: 60px;
+  }
+  .storefront .product:has(.food-photo),
+  dialog .product:has(.food-photo) {
+    display: grid;
+    grid-template-columns: 60px minmax(0, 1fr);
+    align-items: start;
+  }
+  .product:has(.food-photo) .quantity,
+  .product:has(.food-photo) .choose {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

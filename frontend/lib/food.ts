@@ -1,3 +1,12 @@
+export type Choice = { name: string; extra: number };
+export type Part = { productId: number; quantity: number };
+export type Options = {
+  sizes: Choice[];
+  extras: Choice[];
+  limit: number;
+  combo: Part[];
+};
+export const imageUrl = (id: string) => "/api/v1/public/photos/" + id;
 export type Product = {
   id: number;
   name: string;
@@ -5,8 +14,13 @@ export type Product = {
   price: number;
   category: string;
   available: boolean;
+  photo: string | null;
+  options: Options;
 };
 export type Menu = {
+  accent: string;
+  logo: string | null;
+  tagline: string;
   slug: string;
   name: string;
   deliveryFee: number;
@@ -31,6 +45,8 @@ export type Tracking = {
   stage: Stage;
   total: number;
   items: {
+    details: string;
+    lineNo: number;
     productId: number;
     name: string;
     unitPrice: number;

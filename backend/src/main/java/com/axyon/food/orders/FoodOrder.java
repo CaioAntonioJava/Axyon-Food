@@ -29,11 +29,11 @@ class FoodOrder {
 
     @ElementCollection
     @CollectionTable(name = "order_line", joinColumns = @JoinColumn(name = "order_id"))
-    @OrderBy("productId")
+    @OrderBy("lineNo, productId")
     List<Line> items = new ArrayList<>();
 
     @Embeddable
-    public record Line(long productId, String name, int unitPrice, int quantity) {}
+    public record Line(long productId, String name, int unitPrice, int quantity, int lineNo, String details) {}
 
     void advance(Stage expected, boolean cancel) {
         if (stage != expected || stage == Stage.COMPLETED || stage == Stage.CANCELLED) {

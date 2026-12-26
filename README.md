@@ -48,6 +48,17 @@ Na tela de entrada, clique em **Cadastrar restaurante**. O cadastro cria um titu
 
 O cadastro é aberto na demonstração. Cada e-mail pertence a apenas uma loja. As contas existentes antes da migração V2 recebem o perfil de titular. Após atualizar a aplicação, entre novamente. O arquivo `.env.example` lista somente as variáveis necessárias. O script de configuração gera os valores para o `.env` local.
 
+## Personalizar o cardápio
+
+Em **Configurações**, escolha a cor, envie o logo e escreva uma apresentação da loja. Em **Cardápio**, abra um produto para definir os itens abaixo.
+
+- **Foto** — envie uma imagem JPG, PNG ou WebP de até 8 MB. O navegador reduz a imagem e a converte em JPEG com fundo branco. A API reprocessa e armazena a imagem no MySQL. Use somente material destinado ao cardápio público.
+- **Tamanhos** — configure até oito opções. Pelo menos uma delas deve ter acréscimo zero. Para vender dois tamanhos do mesmo produto, selecione cada versão separadamente no carrinho.
+- **Adicionais** — defina até doze opções e o limite de escolhas por unidade. Os valores são somados ao preço do tamanho.
+- **Combo** — inclua ao menos duas unidades de produtos individuais da mesma loja. A composição é fixa, usa as versões base dos componentes e tem preço próprio. Um componente pausado tira o combo da venda temporariamente. Remova o componente dos combos antes de excluí-lo.
+
+O servidor recalcula o preço das opções. O pedido guarda cada variação em uma linha com os nomes, a composição e o preço unitário vigentes na venda.
+
 ## Organização
 
 O backend em `backend/` é um monólito modular Spring Boot com Spring Data JPA e Hibernate. Os módulos compartilham uma aplicação e um banco de dados.
@@ -86,6 +97,7 @@ $env:ISOLATED_TESTS = "1"
 npm run smoke --prefix frontend
 node frontend/tests/mysql.mjs
 node frontend/tests/management.mjs
+node frontend/tests/custom-menu.mjs
 Remove-Item Env:ISOLATED_TESTS
 docker compose -p axyon-food-tests -f docker-compose.yml -f compose.test.yml down
 ```

@@ -12,6 +12,10 @@ public class Product {
     private int price;
     private String category = "Geral";
     private boolean available = true;
+    private String photo;
+    @Convert(converter = Customization.Storage.class)
+    @Column(length=10000)
+    private Customization customization = Customization.EMPTY;
 
     protected Product() {}
 
@@ -33,6 +37,10 @@ public class Product {
     public int getPrice() { return price; }
     public String getCategory() { return category; }
     public boolean isAvailable() { return available; }
+    public String getPhoto() { return photo; }
+    void photo(String photo) { this.photo = photo; }
+    public Customization getOptions() { return customization == null ? Customization.EMPTY : customization; }
+    void options(Customization options) { this.customization = options; }
 
     void edit(String name, String description, int price, String category, boolean available) {
         this.name = name;

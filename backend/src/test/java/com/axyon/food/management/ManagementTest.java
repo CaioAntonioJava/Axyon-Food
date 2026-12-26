@@ -90,6 +90,46 @@ class ManagementTest {
     }
 
     @Test
+    void pricesVariantsTracksSnapshotsAndChecksComboOwnership() throws Exception {
+        var owner = register("variants");
+        var other = register("combo-other");
+        String options = """
+            {"name":"Pizza","category":"Massas","description":"","price":2000,"available":true,
+            "options":{"sizes":[{"name":"M","extra":0},{"name":"G","extra":500}],
+              "extras":[{"name":"Bacon","extra":250},{"name":"Queijo","extra":300}],
+              "limit":1,"combo":[]}}
+            """;
+        var id = json(send(post(PRODUCTS),owner,options).andExpect(status().isCreated())).get("id").asLong();
+        var menu = API+"public/variants/menu";
+        var slot = json(send(get(menu),null,null)).at("/slots/2/time").asLong();
+        var order = """
+            {"mode":"PICKUP","customer":"Teste","slot":%d,"items":[
+            {"productId":%d,"quantity":1,"size":"M"},
+            {"productId":%d,"quantity":2,"size":"G","extras":["Bacon"]}],"expectedTotal":7500}
+            """.formatted(slot,id,id);
+        var path = API+"public/variants/orders";
+        send(post(path),null,order.replace("7500","1")).andExpect(status().isConflict());
+        send(post(path),null,order.replace("\"M\"","\"X\"")).andExpect(status().isBadRequest());
+        send(post(path),null,order.replace("\"Bacon\"","\"Queijo\",\"Bacon\"")).andExpect(status().isBadRequest());
+        var token = json(send(post(path),null,order).andExpect(status().isCreated())).get("token").asText();
+        var combo = """
+            {"name":"Dupla","category":"Combos","description":"","price":3500,"available":true,
+            "options":{"sizes":[],"extras":[],"limit":0,"combo":[{"productId":%d,"quantity":2}]}}
+            """.formatted(id);
+        send(post(PRODUCTS),other,combo).andExpect(status().isBadRequest());
+        var bundle = json(send(post(PRODUCTS),owner,combo).andExpect(status().isCreated())).get("id").asLong();
+        send(get(menu),null,null).andExpect(jsonPath("$.products.length()").value(2));
+        send(delete(PRODUCTS+"/"+id),owner,"").andExpect(status().isConflict());
+        send(put(PRODUCTS+"/"+id),owner,PRODUCT.formatted(100,false)).andExpect(status().isOk());
+        send(get(menu),null,null).andExpect(jsonPath("$.products").isEmpty());
+        send(post(path),null,order.replace("\"productId\":"+id,"\"productId\":"+bundle)).andExpect(status().isBadRequest());
+        send(get(API+"public/track/"+token),null,null)
+            .andExpect(jsonPath("$.items.length()").value(2))
+            .andExpect(jsonPath("$.items[1].unitPrice").value(2750))
+            .andExpect(jsonPath("$.items[1].details").value("G · + Bacon"));
+    }
+
+    @Test
     void preservesSoldItemsAndLimitsKitchenToPreparation() throws Exception {
         var owner = register("kitchen");
         var other = register("other-kitchen");

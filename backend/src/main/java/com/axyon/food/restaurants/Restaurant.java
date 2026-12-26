@@ -11,6 +11,18 @@ public class Restaurant {
     private int capacity;
     private boolean paused;
     private int deliveryFee;
+    private String accent = "#cb411b";
+    private String tagline = "";
+    private String logo;
+
+    public String accent() { return accent; }
+    public String tagline() { return tagline; }
+    public String logo() { return logo; }
+    public void brand(String accent, String tagline, String logo) {
+        if (accent != null) this.accent = accent;
+        if (tagline != null) this.tagline = tagline.strip();
+        this.logo = logo;
+    }
 
     protected Restaurant() {}
 

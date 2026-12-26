@@ -38,6 +38,7 @@ import { Brand, ErrorText, Lines, Modal } from "../components/shared";
 import { Board } from "../components/board";
 import { Checkout } from "../components/checkout";
 import { Management } from "../components/management";
+import { Branding } from "../components/customize";
 
 function Share({ slug }: { slug: string }) {
   const url = location.origin + "/" + slug;
@@ -169,6 +170,9 @@ export default function Home() {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     mutate("admin/settings", "PUT", {
+      logo: form.get("logo"),
+      accent: form.get("accent"),
+      tagline: form.get("tagline"),
       capacity: Number(form.get("capacity")),
       deliveryFee: cents(form.get("deliveryFee")),
       name: form.get("name"),
@@ -368,6 +372,7 @@ export default function Home() {
                 />
                 Pausar novos pedidos
               </label>
+              <Branding menu={menu} />
               <button disabled={busy} className="primary">
                 Salvar
               </button>

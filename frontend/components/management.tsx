@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { api, cents, message, money, Product, Staff, roles } from "../lib/food";
 import { ErrorText, Modal } from "./shared";
+import { OptionsEditor, PhotoField } from "./customize";
+import { imageUrl } from "../lib/food";
 
 type ManagementProps = {
   catalog: boolean;
@@ -85,6 +87,7 @@ export function Management({ catalog, share, refresh }: ManagementProps) {
             ...body,
             price: cents(form.get("price")),
             available: form.has("available"),
+            options: JSON.parse(String(form.get("options"))),
           }
         : { ...body, enabled: form.has("enabled") },
     );
@@ -102,9 +105,16 @@ export function Management({ catalog, share, refresh }: ManagementProps) {
       (!filter || filter === label) && text.includes(query.trim().toLowerCase())
     );
   });
-  const count = rows.filter((r) =>
-    "price" in r ? r.available : r.enabled,
-  ).length;
+  const products = rows.filter((r): r is Product => "price" in r);
+  function isActive(r: Entry) {
+    return "price" in r
+      ? r.available &&
+          r.options.combo.every((c) =>
+            products.some((p) => p.id === c.productId && p.available),
+          )
+      : r.enabled;
+  }
+  const count = rows.filter(isActive).length;
   return (
     <section className="management">
       <div className="row spread title">
@@ -184,13 +194,22 @@ export function Management({ catalog, share, refresh }: ManagementProps) {
         ) : (
           visible.map((r) => {
             const product = "price" in r;
-            const active = product ? r.available : r.enabled;
+            const active = isActive(r);
             const owner = !product && r.role === "OWNER";
             return (
               <article key={r.id} className="management-row">
                 <div>
+                  {product && r.photo && (
+                    <img className="thumbnail" alt="" src={imageUrl(r.photo)} />
+                  )}
                   <h3>{r.name}</h3>
                   <p>{product ? r.description : r.email}</p>
+                  {product && r.options.combo.length > 0 && (
+                    <small>
+                      Combo
+                      {r.available && !active ? " · Componente pausado" : ""}
+                    </small>
+                  )}
                 </div>
                 <span className="group">
                   {product ? r.category : roles[r.role]}
@@ -259,6 +278,7 @@ export function Management({ catalog, share, refresh }: ManagementProps) {
           <form onSubmit={save} className="stack">
             {catalog ? (
               <ProductFields
+                products={products}
                 product={edit as Product | null}
                 categories={categories}
               />
@@ -296,10 +316,12 @@ export function Management({ catalog, share, refresh }: ManagementProps) {
   );
 }
 function ProductFields({
+  products,
   product,
   categories,
 }: {
   product: Product | null;
+  products: Product[];
   categories: string[];
 }) {
   return (
@@ -361,6 +383,12 @@ function ProductFields({
         />
         Disponível no cardápio
       </label>
+      <PhotoField
+        name="photo"
+        label="Foto do produto"
+        current={product?.photo}
+      />
+      <OptionsEditor product={product} products={products} />
     </>
   );
 }
