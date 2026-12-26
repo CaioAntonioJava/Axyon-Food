@@ -11,6 +11,9 @@ interface Orders extends Repository<FoodOrder, Long> {
     @EntityGraph(attributePaths = "items")
     List<FoodOrder> findByRestaurantIdOrderByIdDesc(long restaurantId);
 
+    @EntityGraph(attributePaths = "items")
+    List<FoodOrder> findByRestaurantIdAndStageInOrderByIdDesc(long restaurantId, List<FoodOrder.Stage> stages);
+
     Optional<FoodOrder> findByToken(String token);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

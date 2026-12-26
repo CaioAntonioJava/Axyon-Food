@@ -2,6 +2,7 @@ package com.axyon.food.orders;
 
 import com.axyon.food.catalog.*;
 import com.axyon.food.restaurants.*;
+import com.axyon.food.identity.Member;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.*;
@@ -28,7 +29,12 @@ public class OrderService {
     public record Item(@Positive long productId, @Min(1) @Max(50) int quantity) {}
     public record Request(@NotBlank @Size(max=60) String customer, @NotNull Mode mode,
                           @Size(max=240) String address, @Size(max=240) String note,
-                          long slot, @NotEmpty @Size(max=50) List<@NotNull @Valid Item> items) {}
+                          long slot, @NotEmpty @Size(max=50) List<@NotNull @Valid Item> items,
+                          @Positive Integer expectedTotal) {
+        public Request(String customer, Mode mode, String address, String note, long slot, List<Item> items) {
+            this(customer, mode, address, note, slot, items, null);
+        }
+    }
     public record Slot(long time, int left) {}
     public record Menu(String slug, String name, int deliveryFee, boolean paused,
                        List<Product> products, List<Slot> slots) {}
@@ -40,8 +46,11 @@ public class OrderService {
         }
     }
     record Tracking(long id, Mode mode, long slot, Stage stage, int total, List<Line> items) {}
-    record Dashboard(Menu menu, int capacity, List<Ticket> orders) {}
-    record Settings(@Min(1) @Max(100) int capacity, @NotNull Boolean paused) {}
+    record Dashboard(Menu menu, int capacity, List<Ticket> orders, Member user) {}
+    record Settings(@Min(1) @Max(100) int capacity, @NotNull Boolean paused,
+                    @Size(max=100) @Pattern(regexp=".*\\S.*") String name, @Min(0) @Max(100000) Integer deliveryFee) {
+        Settings(int capacity, boolean paused) { this(capacity, paused, null, null); }
+    }
     record Change(@NotNull Stage expected, boolean cancel) {}
 
     public Menu menu(String slug) {
@@ -50,7 +59,7 @@ public class OrderService {
 
     private Menu menu(Restaurant restaurant) {
         return new Menu(restaurant.slug(), restaurant.name(), restaurant.deliveryFee(), restaurant.paused(),
-            products.findByRestaurantIdOrderById(restaurant.id()), slots(restaurant));
+            products.findByRestaurantIdAndAvailableTrueOrderById(restaurant.id()), slots(restaurant));
     }
 
     private List<Slot> slots(Restaurant restaurant) {
@@ -63,16 +72,25 @@ public class OrderService {
                 Math.max(0, restaurant.capacity() - booked.getOrDefault(t, 0)))).toList();
     }
 
-    Dashboard dashboard(long tenant) {
+    Dashboard dashboard(Member user) {
+        var tenant = user.restaurantId();
         var restaurant = restaurants.findById(tenant).orElseThrow(OrderService::missing);
+        if (user.kitchen()) {
+            var menu = new Menu(restaurant.slug(), restaurant.name(), 0, restaurant.paused(), List.of(), List.of());
+            var queue = orders.findByRestaurantIdAndStageInOrderByIdDesc(tenant, List.of(Stage.PREPARING, Stage.READY))
+                .stream().map(o -> new Ticket(o.id, "", "", o.mode, "", o.note, o.slot, o.created, o.stage, 0,
+                    o.items.stream().map(i -> new Line(i.productId(), i.name(), 0, i.quantity())).toList())).toList();
+            return new Dashboard(menu, 0, queue, user);
+        }
         var tickets = orders.findByRestaurantIdOrderByIdDesc(tenant).stream().map(Ticket::new).toList();
-        return new Dashboard(menu(restaurant), restaurant.capacity(), tickets);
+        return new Dashboard(menu(restaurant), restaurant.capacity(), tickets, user);
     }
 
     @Transactional
     void configure(long tenant, Settings settings) {
-        restaurants.findLockedById(tenant).orElseThrow(OrderService::missing)
-            .configure(settings.capacity(), settings.paused());
+        var restaurant = restaurants.findLockedById(tenant).orElseThrow(OrderService::missing);
+        restaurant.configure(settings.capacity(), settings.paused());
+        restaurant.updateProfile(settings.name(), settings.deliveryFee());
     }
 
     @Transactional
@@ -96,13 +114,16 @@ public class OrderService {
             order.total = restaurant.deliveryFee();
         }
 
-        var catalog = products.findByRestaurantIdOrderById(restaurant.id()).stream()
+        var catalog = products.findByRestaurantIdAndAvailableTrueOrderById(restaurant.id()).stream()
             .collect(Collectors.toMap(Product::getId, p -> p));
         for (var item : request.items()) {
             var product = catalog.remove(item.productId());
-            if (product == null) throw invalid("Produto inválido ou repetido.");
+            if (product == null) throw invalid("Item indisponível ou repetido. Revise seu pedido.");
             order.items.add(new Line(product.getId(), product.getName(), product.getPrice(), item.quantity()));
             order.total = Math.addExact(order.total, Math.multiplyExact(product.getPrice(), item.quantity()));
+        }
+        if (request.expectedTotal() != null && request.expectedTotal() != order.total) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "O preço mudou. Revise o total antes de confirmar.");
         }
         return orders.save(order).token;
     }

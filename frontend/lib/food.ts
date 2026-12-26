@@ -3,6 +3,8 @@ export type Product = {
   name: string;
   description: string;
   price: number;
+  category: string;
+  available: boolean;
 };
 export type Menu = {
   slug: string;
@@ -42,7 +44,28 @@ export type Ticket = Tracking & {
   note: string;
   created: number;
 };
-export type Dashboard = { menu: Menu; capacity: number; orders: Ticket[] };
+export const roles = {
+  OWNER: "Titular",
+  COUNTER: "Balcão",
+  KITCHEN: "Cozinha",
+};
+export type Role = keyof typeof roles;
+export type Staff = {
+  id: number;
+  name: string;
+  email: string;
+  role: Role;
+  enabled: boolean;
+};
+export type Dashboard = {
+  menu: Menu;
+  capacity: number;
+  orders: Ticket[];
+  user: { name: string; role: Role; restaurantId: number };
+};
+export function cents(field: FormDataEntryValue | null) {
+  return Math.round(Number(String(field).replace(",", ".")) * 100);
+}
 export const money = (cents: number) =>
   (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 export const hour = (time: number) =>

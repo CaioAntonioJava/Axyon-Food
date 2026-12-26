@@ -9,6 +9,11 @@ import java.util.Map;
 
 @RestControllerAdvice
 class Errors {
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    ResponseEntity<?> conflict() {
+        return ResponseEntity.status(409).body(Map.of("error", "E-mail ou link já cadastrado."));
+    }
+
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<?> rejected(ResponseStatusException error) {
         return ResponseEntity.status(error.getStatusCode()).body(Map.of("error", error.getReason()));

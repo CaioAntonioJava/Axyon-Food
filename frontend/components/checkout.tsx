@@ -18,6 +18,12 @@ export function Checkout({
   const [slot, setSlot] = useState(0);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [category, setCategory] = useState("");
+  const categories = Array.from(new Set(menu.products.map((p) => p.category)));
+  const active = categories.includes(category) ? category : "";
+  const removed = Object.entries(cart).some(
+    ([id, qty]) => qty > 0 && !menu.products.some((p) => p.id === Number(id)),
+  );
   const chosen = menu.products.filter((p) => cart[p.id] > 0);
   const subtotal = chosen.reduce((sum, p) => sum + cart[p.id] * p.price, 0);
   const fee = mode === "DELIVERY" ? menu.deliveryFee : 0;
@@ -31,7 +37,7 @@ export function Checkout({
   }
   async function place(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (busy || !validSlot || !chosen.length) return;
+    if (busy || !validSlot || !chosen.length || removed) return;
     const form = new FormData(e.currentTarget);
     setBusy(true);
     try {
@@ -44,6 +50,7 @@ export function Checkout({
           address: form.get("address"),
           note: form.get("note"),
           slot,
+          expectedTotal: subtotal + fee,
           items: chosen.map((p) => ({ productId: p.id, quantity: cart[p.id] })),
         },
       );
@@ -57,34 +64,53 @@ export function Checkout({
   return (
     <form onSubmit={place} className="checkout">
       <div className="products">
-        {menu.products.map((p) => (
-          <article className="row spread product" key={p.id}>
-            <div>
-              <h3>{p.name}</h3>
-              <p>{p.description}</p>
-              <strong>{money(p.price)}</strong>
-            </div>
-            <div className="row quantity">
+        {categories.length > 1 && (
+          <div className="category-tabs">
+            {["", ...categories].map((c) => (
               <button
+                key={c}
                 type="button"
-                aria-label={"Remover " + p.name}
-                disabled={!cart[p.id]}
-                onClick={() => adjust(p.id, -1)}
+                aria-pressed={c === active}
+                onClick={() => setCategory(c)}
               >
-                <Minus />
+                {c || "Todos"}
               </button>
-              {cart[p.id] || 0}
-              <button
-                type="button"
-                aria-label={"Adicionar " + p.name}
-                disabled={cart[p.id] === 50}
-                onClick={() => adjust(p.id, 1)}
-              >
-                <Plus />
-              </button>
-            </div>
-          </article>
-        ))}
+            ))}
+          </div>
+        )}
+        {!menu.products.length && (
+          <div className="empty">Nenhum item disponível no momento.</div>
+        )}
+        {menu.products
+          .filter((p) => !active || active === p.category)
+          .map((p) => (
+            <article className="row spread product" key={p.id}>
+              <div>
+                <h3>{p.name}</h3>
+                <p>{p.description}</p>
+                <strong>{money(p.price)}</strong>
+              </div>
+              <div className="row quantity">
+                <button
+                  type="button"
+                  aria-label={"Remover " + p.name}
+                  disabled={!cart[p.id]}
+                  onClick={() => adjust(p.id, -1)}
+                >
+                  <Minus />
+                </button>
+                {cart[p.id] || 0}
+                <button
+                  type="button"
+                  aria-label={"Adicionar " + p.name}
+                  disabled={cart[p.id] === 50}
+                  onClick={() => adjust(p.id, 1)}
+                >
+                  <Plus />
+                </button>
+              </div>
+            </article>
+          ))}
       </div>
       <section className="stack summary">
         <h2>Seu pedido</h2>
@@ -179,7 +205,26 @@ export function Checkout({
           Pagamento na {mode === "PICKUP" ? "retirada" : "entrega"}.
         </small>
         <ErrorText text={error} />
-        <button className="primary" disabled={busy || !subtotal || !validSlot}>
+        {removed && (
+          <>
+            <ErrorText text="Um item ficou indisponível. Revise seu pedido." />
+            <button
+              type="button"
+              onClick={() => {
+                setCart(
+                  Object.fromEntries(chosen.map((p) => [p.id, cart[p.id]])),
+                );
+                setError("");
+              }}
+            >
+              Remover itens indisponíveis
+            </button>
+          </>
+        )}
+        <button
+          className="primary"
+          disabled={busy || !subtotal || !validSlot || removed}
+        >
           {menu.paused
             ? "Loja pausada"
             : busy

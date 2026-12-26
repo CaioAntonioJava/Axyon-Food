@@ -3,7 +3,9 @@ import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
 
 loadEnvFile(fileURLToPath(new URL("../../.env", import.meta.url)));
-const host = "http://127.0.0.1:8080";
+const host = process.env.ISOLATED_TESTS
+  ? "http://127.0.0.1:18080"
+  : "http://127.0.0.1:8080";
 const docs = await fetch(host + "/v3/api-docs");
 assert.ok(docs.ok);
 assert.ok((await docs.json()).paths["/api/v1/admin/dashboard"]);

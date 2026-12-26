@@ -13,10 +13,15 @@ import {
   ExternalLink,
   Copy,
   Check,
+  Users,
+  Menu,
+  X,
 } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   api,
+  roles,
+  cents,
   ApiError,
   Dashboard,
   date,
@@ -32,6 +37,7 @@ import { Login } from "../components/login";
 import { Brand, ErrorText, Lines, Modal } from "../components/shared";
 import { Board } from "../components/board";
 import { Checkout } from "../components/checkout";
+import { Management } from "../components/management";
 
 function Share({ slug }: { slug: string }) {
   const url = location.origin + "/" + slug;
@@ -76,11 +82,13 @@ const links = [
   ["Entregas", Bike],
   ["Histórico", History],
   ["Cardápio", BookOpen],
+  ["Equipe", Users],
   ["Configurações", Settings],
 ] as const;
 export default function Home() {
   const [data, setData] = useState<Dashboard>();
   const [login, setLogin] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [view, setView] = useState("Pedidos");
   const [modal, setModal] = useState("");
   const [selected, setSelected] = useState<number>();
@@ -89,7 +97,10 @@ export default function Home() {
   const [actionError, setActionError] = useState("");
   const [sync, setSync] = useState(0);
   const request = useRef(0);
+  const tenant = useRef<string | undefined>(undefined);
   function reset() {
+    tenant.current = undefined;
+    setExpanded(false);
     request.current++;
     setLogin(true);
     setData(undefined);
@@ -103,6 +114,19 @@ export default function Home() {
     try {
       const dashboard = await api<Dashboard>("admin/dashboard");
       if (request.current !== id) return;
+      const scope = dashboard.user.restaurantId + ":" + dashboard.user.role;
+      if (tenant.current !== scope) {
+        setModal("");
+        setSelected(undefined);
+        setView(
+          dashboard.user.role === "KITCHEN"
+            ? "Cozinha"
+            : dashboard.user.role === "OWNER" && !dashboard.menu.products.length
+              ? "Cardápio"
+              : "Pedidos",
+        );
+        tenant.current = scope;
+      }
       setData(dashboard);
       setLogin(false);
       setError("");
@@ -146,6 +170,8 @@ export default function Home() {
     const form = new FormData(e.currentTarget);
     mutate("admin/settings", "PUT", {
       capacity: Number(form.get("capacity")),
+      deliveryFee: cents(form.get("deliveryFee")),
+      name: form.get("name"),
       paused: form.has("paused"),
     });
   }
@@ -161,39 +187,58 @@ export default function Home() {
         <p>{error || "Carregando painel…"}</p>
       </main>
     );
-  const { menu, orders } = data;
+  const { menu, orders, user } = data;
+  const owner = user.role === "OWNER";
+  const kitchen = user.role === "KITCHEN";
   const ticket = orders.find((o) => o.id === selected);
   return (
     <div className="dashboard">
-      <aside>
+      <aside className={expanded ? "expanded" : ""}>
         <Brand />
-        <nav>
-          {links.map(([name, Icon], i) => (
-            <div key={name}>
-              {(i === 0 || i === 4) && (
-                <small>{i === 0 ? "OPERAÇÃO" : "GESTÃO"}</small>
-              )}
-              <button
-                className={name === view ? "active" : ""}
-                onClick={() => (i < 4 ? setView(name) : open(name))}
-              >
-                <Icon />
-                {name}
-              </button>
-            </div>
-          ))}
+        <button
+          className="nav-toggle"
+          aria-expanded={expanded}
+          aria-controls="navigation"
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <X /> : <Menu />} Menu
+        </button>
+        <nav id="navigation">
+          {links.map(
+            ([name, Icon], i) =>
+              (owner ||
+                (!kitchen && i < 4) ||
+                (kitchen && name === "Cozinha")) && (
+                <div key={name}>
+                  {(i === 0 || i === 4) && (
+                    <small>{i === 0 ? "OPERAÇÃO" : "GESTÃO"}</small>
+                  )}
+                  <button
+                    className={name === view ? "active" : ""}
+                    onClick={() => {
+                      setExpanded(false);
+                      if (name === "Configurações") open(name);
+                      else setView(name);
+                    }}
+                  >
+                    <Icon />
+                    {name}
+                  </button>
+                </div>
+              ),
+          )}
         </nav>
         <div className="profile row">
           <span className="avatar">
-            {menu.name
+            {user.name
               .split(" ")
               .map((w) => w[0])
               .slice(0, 2)
               .join("")}
           </span>
           <div>
-            {menu.name}
-            <small>Loja demo</small>
+            {user.name}
+            <small>{roles[user.role]}</small>
           </div>
         </div>
         <button onClick={() => mutate("session", "DELETE")}>
@@ -211,6 +256,7 @@ export default function Home() {
             <small>Atualizado às {hour(sync)}</small>
             <button
               className={"badge " + (menu.paused ? "paused" : "open")}
+              disabled={!owner}
               onClick={() => open("Configurações")}
             >
               <i />
@@ -219,39 +265,56 @@ export default function Home() {
           </div>
         </header>
         <main>
-          <div className="row spread title">
-            <div>
-              <h1>{view === "Pedidos" ? "Painel de pedidos" : view}</h1>
-              <p>
-                {new Date(sync).toLocaleDateString("pt-BR", {
-                  dateStyle: "full",
-                  timeZone: "America/Sao_Paulo",
-                })}
-              </p>
-            </div>
-            <button className="primary" onClick={() => open("Novo pedido")}>
-              <Plus /> Novo pedido
-            </button>
-          </div>
-          <ErrorText text={error || (!modal ? actionError : "")} />
-          <Board
-            key={view}
-            orders={orders}
-            view={view}
-            busy={busy}
-            advance={advance}
-            details={(o) => {
-              setSelected(o.id);
-              open("Pedido " + number(o.id));
-            }}
-          />
+          {owner && (view === "Cardápio" || view === "Equipe") ? (
+            <Management
+              key={view + user.restaurantId}
+              catalog={view === "Cardápio"}
+              share={() => open("Compartilhar cardápio")}
+              refresh={refresh}
+            />
+          ) : (
+            <>
+              <div className="row spread title">
+                <div>
+                  <h1>{view === "Pedidos" ? "Painel de pedidos" : view}</h1>
+                  <p>
+                    {new Date(sync).toLocaleDateString("pt-BR", {
+                      dateStyle: "full",
+                      timeZone: "America/Sao_Paulo",
+                    })}
+                  </p>
+                </div>
+                {!kitchen && (
+                  <button
+                    className="primary"
+                    onClick={() => open("Novo pedido")}
+                  >
+                    <Plus /> Novo pedido
+                  </button>
+                )}
+              </div>
+              <ErrorText text={error || (!modal ? actionError : "")} />
+              <Board
+                kitchen={kitchen}
+                key={view}
+                orders={orders}
+                view={view}
+                busy={busy}
+                advance={advance}
+                details={(o) => {
+                  setSelected(o.id);
+                  open("Pedido " + number(o.id));
+                }}
+              />
+            </>
+          )}
           <small>Demonstração local · Use apenas dados fictícios</small>
         </main>
       </div>
       {modal && (
         <Modal title={modal} close={() => open("")}>
           <ErrorText text={actionError} />
-          {modal === "Cardápio" ? (
+          {modal === "Compartilhar cardápio" ? (
             <Share slug={menu.slug} />
           ) : modal === "Novo pedido" ? (
             <Checkout
@@ -265,6 +328,27 @@ export default function Home() {
             />
           ) : modal === "Configurações" ? (
             <form className="stack" onSubmit={save}>
+              <label>
+                Nome do restaurante
+                <input
+                  name="name"
+                  required
+                  maxLength={100}
+                  defaultValue={menu.name}
+                />
+              </label>
+              <label>
+                Taxa de entrega (R$)
+                <input
+                  name="deliveryFee"
+                  type="number"
+                  min="0"
+                  max="1000"
+                  step="0.01"
+                  required
+                  defaultValue={(menu.deliveryFee / 100).toFixed(2)}
+                />
+              </label>
               <label>
                 Pedidos por intervalo de 15 minutos
                 <input
@@ -297,24 +381,28 @@ export default function Home() {
                   {hour(ticket.slot)} · {stages[ticket.stage]}
                 </p>
                 {ticket.address && <p>{ticket.address}</p>}
-                <Lines order={ticket} prices />
+                <Lines order={ticket} prices={!kitchen} />
                 {ticket.note && <p className="note">{ticket.note}</p>}
-                <b>Total com frete {money(ticket.total)}</b>
-                <a
-                  href={"/acompanhar?t=" + ticket.token}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Acompanhar pedido <ExternalLink />
-                </a>
-                {!["COMPLETED", "CANCELLED"].includes(ticket.stage) && (
-                  <button
-                    disabled={busy}
-                    className="danger"
-                    onClick={() => advance(ticket, true)}
-                  >
-                    Cancelar pedido
-                  </button>
+                {!kitchen && (
+                  <>
+                    <b>Total com frete {money(ticket.total)}</b>
+                    <a
+                      href={"/acompanhar?t=" + ticket.token}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Acompanhar pedido <ExternalLink />
+                    </a>
+                    {!["COMPLETED", "CANCELLED"].includes(ticket.stage) && (
+                      <button
+                        disabled={busy}
+                        className="danger"
+                        onClick={() => advance(ticket, true)}
+                      >
+                        Cancelar pedido
+                      </button>
+                    )}
+                  </>
                 )}
               </div>
             )

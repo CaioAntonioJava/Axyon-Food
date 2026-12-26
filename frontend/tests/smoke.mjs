@@ -4,7 +4,9 @@ import { loadEnvFile } from "node:process";
 import { fileURLToPath } from "node:url";
 
 loadEnvFile(fileURLToPath(new URL("../../.env", import.meta.url)));
-const url = "http://127.0.0.1:3000";
+const url = process.env.ISOLATED_TESTS
+  ? "http://127.0.0.1:13000"
+  : "http://127.0.0.1:3000";
 const browser = await chromium.launch({ channel: "chrome" });
 const errors = [];
 const pages = await Promise.all([
@@ -37,8 +39,10 @@ try {
   await admin.locator("dialog .product").first().waitFor();
   await button(admin, "Fechar").click();
   await button(admin, "Cardápio").click();
+  await button(admin, "Compartilhar").click();
   await admin.getByText("Abrir cardápio").waitFor();
   await button(admin, "Fechar").click();
+  await button(admin, "Pedidos").click();
   await client.goto(url + "/sabor-da-casa");
   await button(client, "Adicionar Frango grelhado").click();
   assert.equal(await client.evaluate(() => document.body.scrollWidth), 390);

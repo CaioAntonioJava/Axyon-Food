@@ -31,6 +31,7 @@ const lanes: Record<string, Stage[]> = {
   Histórico: ["COMPLETED", "CANCELLED"],
 };
 type Actions = {
+  kitchen: boolean;
   details: (o: Ticket) => void;
   advance: (o: Ticket) => void;
   busy: boolean;
@@ -40,12 +41,17 @@ function Card({
   details,
   advance,
   busy,
+  kitchen,
 }: Actions & { order: Ticket }) {
   const elapsed = Math.max(0, Math.floor((Date.now() - o.created) / 60000));
   const actions = {
     NEW: "Aceitar pedido",
     PREPARING: "Marcar como pronto",
-    READY: o.mode === "DELIVERY" ? "Enviar para entrega" : "Concluir retirada",
+    READY: kitchen
+      ? ""
+      : o.mode === "DELIVERY"
+        ? "Enviar para entrega"
+        : "Concluir retirada",
     OUT_FOR_DELIVERY: "Concluir entrega",
     COMPLETED: "",
     CANCELLED: "",
@@ -70,7 +76,7 @@ function Card({
       {o.note && <p className="note">{o.note}</p>}
       <div className="row spread">
         <small>Para {hour(o.slot)}</small>
-        <b>{money(o.total)}</b>
+        {!kitchen && <b>{money(o.total)}</b>}
       </div>
       <div className="row actions">
         {actions[o.stage] && (
@@ -132,19 +138,21 @@ export function Board({
   );
   return (
     <>
-      <div className="stats">
-        {stats.map(({ title, value, Icon }) => (
-          <div key={title} className="card row">
-            <span className="symbol">
-              <Icon />
-            </span>
-            <div>
-              <small>{title}</small>
-              <strong>{value}</strong>
+      {!actions.kitchen && (
+        <div className="stats">
+          {stats.map(({ title, value, Icon }) => (
+            <div key={title} className="card row">
+              <span className="symbol">
+                <Icon />
+              </span>
+              <div>
+                <small>{title}</small>
+                <strong>{value}</strong>
+              </div>
             </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
       <div className="toolbar row spread">
         <div className="field row">
           <Search />

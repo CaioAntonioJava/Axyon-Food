@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/inter/index.css";
 import "./styles.css";
+import "./management.css";
 
 export const metadata: Metadata = {
   title: "Axyon Food | Gestão de pedidos",

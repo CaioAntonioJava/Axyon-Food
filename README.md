@@ -31,6 +31,23 @@ As duas contas de demonstração usam o valor de `DEMO_PASSWORD` do arquivo loca
 
 Use `docker compose logs -f backend` para acompanhar a inicialização e `docker compose down` para encerrar os serviços mantendo o volume do MySQL. O SQLite anterior fica fora da nova aplicação.
 
+## Configurar uma nova loja
+
+Na tela de entrada, clique em **Cadastrar restaurante**. O cadastro cria um titular e uma loja com cardápio vazio. Use um e-mail exclusivo e uma senha de pelo menos 12 caracteres, limitada a 72 bytes. O link deve ter entre 3 e 70 caracteres, com letras minúsculas, números e hífens. A loja pode mudar de nome sem alterar o link.
+
+1. Em **Cardápio**, cadastre o primeiro produto. Digite uma categoria nova ou escolha uma existente. Um item disponível aparece no cardápio público na próxima atualização.
+2. Use **Compartilhar** para copiar o link ou abrir o QR Code. Desmarcar a disponibilidade ao editar um item permite retirá-lo da venda temporariamente. A exclusão é definitiva e preserva os itens dos pedidos já registrados.
+3. Em **Configurações**, ajuste o nome, a taxa de entrega em reais, o limite por intervalo ou a pausa da loja.
+4. Em **Equipe**, crie acessos individuais e escolha o perfil. Alterações de perfil, senha ou status encerram as sessões anteriores na próxima requisição. A suspensão é reversível.
+
+| Perfil | Acesso |
+| --- | --- |
+| Titular | Gerencia dados da loja, equipe e produtos, além de toda a operação |
+| Balcão | Opera pedidos, cancelamentos, cozinha, entregas e histórico |
+| Cozinha | Vê preparo e prontos, itens, horários e observações. Pode marcar pedidos em preparo como prontos |
+
+O cadastro é aberto na demonstração. Cada e-mail pertence a apenas uma loja. As contas existentes antes da migração V2 recebem o perfil de titular. Após atualizar a aplicação, entre novamente. O arquivo `.env.example` lista somente as variáveis necessárias. O script de configuração gera os valores para o `.env` local.
+
 ## Organização
 
 O backend em `backend/` é um monólito modular Spring Boot com Spring Data JPA e Hibernate. Os módulos compartilham uma aplicação e um banco de dados.
@@ -61,8 +78,20 @@ npm run smoke --prefix frontend
 node frontend/tests/mysql.mjs
 ```
 
+Para testar cadastros com dados temporários, use o Compose com suporte a `!override` e as imagens já construídas acima. A instância de teste guarda o MySQL em memória e usa portas separadas. Execute na raiz e aguarde a API iniciar antes dos testes.
+
+```powershell
+docker compose -p axyon-food-tests -f docker-compose.yml -f compose.test.yml up -d --no-build --wait
+$env:ISOLATED_TESTS = "1"
+npm run smoke --prefix frontend
+node frontend/tests/mysql.mjs
+node frontend/tests/management.mjs
+Remove-Item Env:ISOLATED_TESTS
+docker compose -p axyon-food-tests -f docker-compose.yml -f compose.test.yml down
+```
+
 ## Escopo atual
 
 O Compose é voltado ao desenvolvimento local. As portas HTTP estão restritas ao computador, o QR Code usa o endereço local e o MySQL fica na rede interna. O ambiente usa cookies para HTTP local, dados fictícios e documentação aberta. Não exponha essa configuração à internet.
 
-Antes de pilotos reais, faltam provisionamento de lojas e usuários, permissões por função, gestão de catálogo, regras de atendimento por loja, proteção contra abuso, HTTPS, backups e operação de produção. Pagamentos são combinados na entrega ou retirada. Assinaturas, administração central da Axyon e aplicativo nativo React Native ficam para etapas posteriores.
+Antes de pilotos reais, faltam verificação de e-mail, recuperação de conta, regras de atendimento por loja, proteção contra abuso, HTTPS, backups e operação de produção. Pagamentos são combinados na entrega ou retirada. Assinaturas, administração central da Axyon e aplicativo nativo React Native ficam para etapas posteriores.

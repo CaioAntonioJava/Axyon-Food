@@ -3,7 +3,8 @@ package com.axyon.food.orders;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
-import org.springframework.security.oauth2.jwt.Jwt;
+import com.axyon.food.identity.Member;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 import java.util.Map;
 import static com.axyon.food.orders.OrderService.*;
@@ -28,19 +29,20 @@ class OrderController {
     Tracking track(@PathVariable String token) { return service.track(token); }
 
     @GetMapping("/admin/dashboard")
-    Dashboard dashboard(@AuthenticationPrincipal Jwt jwt) { return service.dashboard(tenant(jwt)); }
+    Dashboard dashboard(@AuthenticationPrincipal Member user) { return service.dashboard(user); }
 
     @PutMapping("/admin/settings")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void configure(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody Settings settings) {
-        service.configure(tenant(jwt), settings);
+    void configure(@AuthenticationPrincipal Member user, @Valid @RequestBody Settings settings) {
+        service.configure(user.restaurantId(), settings);
     }
 
     @PatchMapping("/admin/orders/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    void change(@AuthenticationPrincipal Jwt jwt, @PathVariable long id, @Valid @RequestBody Change change) {
-        service.change(tenant(jwt), id, change);
+    void change(@AuthenticationPrincipal Member user, @PathVariable long id, @Valid @RequestBody Change change) {
+        if (user.kitchen() && (change.cancel() || change.expected() != FoodOrder.Stage.PREPARING)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "A cozinha só pode marcar pedidos como prontos.");
+        }
+        service.change(user.restaurantId(), id, change);
     }
-
-    private long tenant(Jwt jwt) { return ((Number) jwt.getClaim("restaurant")).longValue(); }
 }

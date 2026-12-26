@@ -10,6 +10,10 @@ class Operator {
     long restaurantId;
     String email;
     String passwordHash;
+    String displayName = "Responsável";
+    String accessRole = "OWNER";
+    boolean enabled = true;
+    long sessionVersion;
 
     protected Operator() {}
 

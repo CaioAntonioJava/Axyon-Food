@@ -14,17 +14,19 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 @RestController
-@RequestMapping("/api/v1/session")
+@RequestMapping("/api/v1")
 class SessionController {
     private final Operators operators;
     private final BCryptPasswordEncoder passwords;
     private final JwtEncoder encoder;
     private final boolean secure;
     private final String dummyHash;
+    private final Accounts accounts;
 
-    SessionController(Operators operators, BCryptPasswordEncoder passwords, JwtEncoder encoder,
+    SessionController(Operators operators, BCryptPasswordEncoder passwords, JwtEncoder encoder, Accounts accounts,
                       @Value("${food.secure-cookie}") boolean secure) {
         this.operators = operators;
+        this.accounts = accounts;
         this.passwords = passwords;
         this.encoder = encoder;
         this.secure = secure;
@@ -33,24 +35,37 @@ class SessionController {
 
     record Login(@NotBlank @Email @Size(max=180) String email, @NotBlank @Size(max=72) String password) {}
 
-    @PostMapping
+    @PostMapping("/registrations")
+    @ResponseStatus(HttpStatus.CREATED)
+    java.util.Map<String,String> signup(@Valid @RequestBody Accounts.Registration registration, HttpServletResponse response) {
+        start(accounts.createRestaurant(registration), response);
+        return java.util.Map.of("slug", registration.slug());
+    }
+
+    @PostMapping("/session")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void login(@Valid @RequestBody Login login, HttpServletResponse response) {
         var user = operators.findByEmail(login.email().trim().toLowerCase(Locale.ROOT));
-        if (!passwords.matches(login.password(), user.map(u -> u.passwordHash).orElse(dummyHash)) || user.isEmpty()) {
+        if (login.password().getBytes(java.nio.charset.StandardCharsets.UTF_8).length > 72 ||
+            !passwords.matches(login.password(), user.map(u -> u.passwordHash).orElse(dummyHash)) ||
+            user.isEmpty() || !user.get().enabled) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "E-mail ou senha inválidos.");
         }
-        var operator = user.get();
+        start(user.get(), response);
+    }
+
+    private void start(Operator operator, HttpServletResponse response) {
         var now = Instant.now();
         var duration = Duration.ofHours(8);
         var claims = JwtClaimsSet.builder().subject(operator.id.toString())
-            .issuedAt(now).expiresAt(now.plus(duration)).claim("restaurant", operator.restaurantId).build();
+            .issuedAt(now).expiresAt(now.plus(duration)).claim("restaurant", operator.restaurantId)
+            .claim("version", operator.sessionVersion).build();
         var header = JwsHeader.with(MacAlgorithm.HS256).build();
         var token = encoder.encode(JwtEncoderParameters.from(header, claims));
         cookie(response, token.getTokenValue(), duration);
     }
 
-    @DeleteMapping
+    @DeleteMapping("/session")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void logout(HttpServletResponse response) {
         cookie(response, "", Duration.ZERO);

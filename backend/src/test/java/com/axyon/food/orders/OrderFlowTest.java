@@ -66,7 +66,8 @@ class OrderFlowTest {
             var requests = pool.invokeAll(List.of(book, book), 15, TimeUnit.SECONDS);
             assertThat(List.of(requests.get(0).get(), requests.get(1).get())).containsExactlyInAnyOrder(201, 409);
         }
-        var ticket = service.dashboard(restaurant.id()).orders().getFirst();
+        var ticket = service.dashboard(new com.axyon.food.identity.Member(restaurant.id(), "Teste", "OWNER"))
+            .orders().getFirst();
         assertThat(ticket.total()).isEqualTo(5380);
         service.change(restaurant.id(), ticket.id(), new Change(Stage.NEW, true));
         assertThat(place(Mode.PICKUP)).isNotBlank();

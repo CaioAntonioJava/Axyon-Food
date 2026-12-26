@@ -9,6 +9,10 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.oauth2.jwt.*;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
+import java.util.List;
 import org.springframework.web.util.WebUtils;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.SecretKeySpec;
@@ -33,7 +37,7 @@ class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, SecretKey key) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, SecretKey key, Operators operators) throws Exception {
         // Writes require a non-simple header. No cross-origin requests are allowed.
         return http.csrf(csrf -> csrf.disable())
             .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
@@ -43,9 +47,12 @@ class SecurityConfig {
                     && !"1".equals(req.getHeader("X-Axyon"))).denyAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/public/**", "/swagger-ui/**",
                     "/swagger-ui.html", "/v3/api-docs/**").permitAll()
-                .requestMatchers(HttpMethod.POST, "/api/v1/session", "/api/v1/public/*/orders").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/v1/session", "/api/v1/registrations",
+                    "/api/v1/public/*/orders").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/session").permitAll()
-                .requestMatchers("/api/v1/admin/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/api/v1/admin/dashboard").authenticated()
+                .requestMatchers(HttpMethod.PATCH, "/api/v1/admin/orders/*").authenticated()
+                .requestMatchers("/api/v1/admin/**").hasRole("OWNER")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth
                 .bearerTokenResolver(req -> {
@@ -53,7 +60,18 @@ class SecurityConfig {
                     return cookie != null && req.getRequestURI().startsWith("/api/v1/admin/")
                         ? cookie.getValue() : null;
                 })
-                .jwt(j -> j.decoder(NimbusJwtDecoder.withSecretKey(key).build())))
+                .jwt(j -> j.decoder(NimbusJwtDecoder.withSecretKey(key).build())
+                    .jwtAuthenticationConverter(jwt -> {
+                        Number restaurant = jwt.getClaim("restaurant");
+                        Number version = jwt.getClaim("version");
+                        var account = operators.findByIdAndRestaurantId(Long.parseLong(jwt.getSubject()),
+                                restaurant.longValue())
+                            .filter(a -> a.enabled && version != null && a.sessionVersion == version.longValue())
+                            .orElseThrow(() -> new InvalidBearerTokenException("Session expired"));
+                        var member = new Member(account.restaurantId, account.displayName, account.accessRole);
+                        return UsernamePasswordAuthenticationToken.authenticated(member, null,
+                            List.of(new SimpleGrantedAuthority("ROLE_" + member.role())));
+                    })))
             .build();
     }
 }

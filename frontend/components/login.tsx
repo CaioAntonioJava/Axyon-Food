@@ -10,22 +10,28 @@ import {
   Clock3,
   Bike,
 } from "lucide-react";
-import { api, message } from "../lib/food";
+import { api, message, cents } from "../lib/food";
 import { Brand, ErrorText } from "./shared";
 
 export function Login({ refresh }: { refresh: () => void }) {
   const [error, setError] = useState("");
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [signup, setSignup] = useState(false);
+  const [slug, setSlug] = useState("");
+  const [custom, setCustom] = useState(false);
   async function enter(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);
     try {
-      await api(
-        "session",
-        "POST",
-        Object.fromEntries(new FormData(e.currentTarget)),
-      );
+      const form = new FormData(e.currentTarget);
+      const values = Object.fromEntries(form);
+      if (signup)
+        await api("registrations", "POST", {
+          ...values,
+          deliveryFee: cents(form.get("deliveryFee")),
+        });
+      else await api("session", "POST", values);
       refresh();
     } catch (e) {
       setError(message(e));
@@ -82,9 +88,82 @@ export function Login({ refresh }: { refresh: () => void }) {
       </section>
       <section className="access">
         <Brand />
-        <form className="stack" onSubmit={enter}>
-          <h1>Entrar no painel</h1>
-          <p>Use a conta do seu estabelecimento.</p>
+        <form
+          key={String(signup)}
+          className={"stack " + (signup ? "registration" : "")}
+          onSubmit={enter}
+        >
+          <h1>{signup ? "Cadastrar restaurante" : "Entrar no painel"}</h1>
+          <p>
+            {signup
+              ? "Crie o acesso do titular da loja."
+              : "Use a conta do seu estabelecimento."}
+          </p>
+          {signup && (
+            <>
+              <label>
+                Nome do restaurante
+                <input
+                  name="restaurant"
+                  required
+                  maxLength={100}
+                  placeholder="Ex. Cantina da Vila"
+                  onChange={(e) => {
+                    if (!custom)
+                      setSlug(
+                        e.target.value
+                          .normalize("NFD")
+                          .replace(/[\u0300-\u036f]/g, "")
+                          .toLowerCase()
+                          .replace(/[^a-z0-9]+/g, "-")
+                          .slice(0, 70)
+                          .replace(/^-|-$/g, ""),
+                      );
+                  }}
+                />
+              </label>
+              <label>
+                Link do cardápio
+                <div className="field row">
+                  /
+                  <input
+                    name="slug"
+                    required
+                    value={slug}
+                    onChange={(e) => {
+                      setCustom(true);
+                      setSlug(e.target.value.toLowerCase());
+                    }}
+                    pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                    minLength={3}
+                    maxLength={70}
+                    title="Use letras minúsculas, números e hífens entre as palavras."
+                  />
+                </div>
+              </label>
+              <label>
+                Taxa de entrega (R$)
+                <input
+                  required
+                  name="deliveryFee"
+                  type="number"
+                  min="0"
+                  max="1000"
+                  step="0.01"
+                  defaultValue="0.00"
+                />
+              </label>
+              <label>
+                Nome do titular
+                <input
+                  name="name"
+                  autoComplete="name"
+                  required
+                  maxLength={80}
+                />
+              </label>
+            </>
+          )}
           <label>
             E-mail
             <div className="field row">
@@ -93,7 +172,8 @@ export function Login({ refresh }: { refresh: () => void }) {
                 autoComplete="username"
                 type="email"
                 name="email"
-                defaultValue="loja@axyon.test"
+                defaultValue={signup ? "" : "loja@axyon.test"}
+                maxLength={180}
                 required
               />
             </div>
@@ -103,8 +183,12 @@ export function Login({ refresh }: { refresh: () => void }) {
             <div className="field row">
               <LockKeyhole />
               <input
-                autoComplete="current-password"
-                placeholder="Digite sua senha"
+                autoComplete={signup ? "new-password" : "current-password"}
+                placeholder={
+                  signup ? "Pelo menos 12 caracteres" : "Digite sua senha"
+                }
+                minLength={signup ? 12 : 1}
+                maxLength={72}
                 type={show ? "text" : "password"}
                 name="password"
                 required
@@ -121,18 +205,34 @@ export function Login({ refresh }: { refresh: () => void }) {
           </label>
           <ErrorText text={error} />
           <button className="primary" disabled={busy}>
-            {busy ? "Entrando…" : "Entrar"} <ArrowRight />
+            {busy ? "Aguarde…" : signup ? "Criar restaurante" : "Entrar"}{" "}
+            <ArrowRight />
           </button>
-          <div className="demo">
-            <strong>Ambiente de demonstração</strong>
-            <p>
-              A senha local está no campo DEMO_PASSWORD do arquivo .env do
-              projeto.
-            </p>
-            <a href="/sabor-da-casa">
-              Ver cardápio do cliente <ArrowRight />
-            </a>
-          </div>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setSignup(!signup);
+              setShow(false);
+              setError("");
+              setCustom(false);
+              setSlug("");
+            }}
+          >
+            {signup ? "Voltar ao login" : "Cadastrar restaurante"}
+          </button>
+          {!signup && (
+            <div className="demo">
+              <strong>Ambiente de demonstração</strong>
+              <p>
+                A senha local está no campo DEMO_PASSWORD do arquivo .env do
+                projeto.
+              </p>
+              <a href="/sabor-da-casa">
+                Ver cardápio do cliente <ArrowRight />
+              </a>
+            </div>
+          )}
         </form>
       </section>
     </main>

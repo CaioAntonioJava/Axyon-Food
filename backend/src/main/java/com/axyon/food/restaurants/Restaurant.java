@@ -27,6 +27,10 @@ public class Restaurant {
     }
 
     public Long id() { return id; }
+    public void updateProfile(String name, Integer deliveryFee) {
+        if (name != null) this.name = name.strip();
+        if (deliveryFee != null) this.deliveryFee = deliveryFee;
+    }
     public String slug() { return slug; }
     public String name() { return name; }
     public int capacity() { return capacity; }

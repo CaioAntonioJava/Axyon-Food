@@ -1,0 +1,238 @@
+.nav-toggle {
+  display: none;
+}
+@media (max-width: 1000px) {
+  aside {
+    flex-wrap: wrap;
+    justify-content: space-between;
+  }
+  aside .nav-toggle {
+    display: flex;
+    background: #273449;
+    color: white;
+  }
+  aside nav,
+  aside > button:last-child {
+    display: none;
+  }
+  aside.expanded nav {
+    display: grid;
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+  aside.expanded nav button {
+    width: 100%;
+    font-size: 13px;
+    padding: 12px 8px;
+    gap: 6px;
+  }
+  aside.expanded > button:last-child {
+    display: flex;
+  }
+  .workspace header {
+    height: auto;
+    min-height: 60px;
+  }
+}
+.access form.registration {
+  gap: 14px;
+}
+.access .registration h1 + p {
+  margin: 0;
+}
+.access .registration .field input {
+  padding: 10px 0;
+}
+.registration label {
+  gap: 5px;
+}
+.profile > div,
+.workspace header b {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.workspace header .badge:disabled {
+  opacity: 1;
+}
+.management {
+  margin-bottom: 26px;
+}
+.management .title,
+.management .tools,
+.management .title > .row {
+  flex-wrap: wrap;
+}
+.management .title {
+  gap: 18px;
+}
+.management .title button {
+  white-space: nowrap;
+}
+.management-list {
+  margin: 24px 0;
+  padding: 0 22px;
+}
+.management-list .toolbar {
+  padding: 20px 0;
+  flex-wrap: wrap;
+}
+.management-list .toolbar h3 svg {
+  color: var(--accent);
+}
+.management-list .empty {
+  padding: 44px 10px;
+}
+.management-list .empty svg {
+  color: var(--accent);
+  width: 34px;
+  height: 34px;
+  margin-bottom: 12px;
+}
+.management-row {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr) 16% 120px 95px;
+  padding: 18px 0;
+  border-top: 1px solid var(--stroke);
+}
+.management-row:has(> b) {
+  grid-template-columns: minmax(0, 1fr) 16% 100px 120px 95px;
+}
+.management-row h3 {
+  font-size: 15px;
+}
+.management-row p {
+  font-size: 13px;
+  white-space: pre-line;
+}
+.management-row .group {
+  color: var(--muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.management-row .badge {
+  justify-self: start;
+}
+.management-row button {
+  font-size: 13px;
+  padding: 9px;
+}
+.management-row button svg,
+.management-row small svg {
+  width: 15px;
+  height: 15px;
+}
+.management-row small {
+  justify-content: center;
+}
+.permissions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 20px;
+}
+.permissions > div {
+  padding: 4px 16px;
+  border-left: 3px solid #ff926c;
+}
+.permissions p {
+  font-size: 13px;
+}
+.management .success {
+  margin-top: 18px;
+  color: var(--green);
+  font-weight: 560;
+}
+.management textarea {
+  resize: vertical;
+  font: inherit;
+  color: inherit;
+  padding: 11px 14px;
+  border: 1px solid #dce2eb;
+  border-radius: 10px;
+  max-width: 100%;
+  min-width: 0;
+}
+.management textarea:focus-visible {
+  outline: 2px solid #ed643a66;
+}
+.category-tabs {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--stroke);
+  padding-bottom: 14px;
+}
+.category-tabs button {
+  font-weight: 550;
+  font-size: 13px;
+  padding: 8px 13px;
+  border-radius: 24px;
+  overflow-wrap: anywhere;
+}
+.category-tabs button[aria-pressed="true"] {
+  color: white;
+  background: var(--nav);
+  border-color: var(--nav);
+}
+.product > div:first-child,
+.bill p {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.product p {
+  white-space: pre-line;
+}
+.toolbar select {
+  max-width: 220px;
+}
+@media (max-width: 1120px) {
+  .management-row,
+  .management-row:has(> b) {
+    grid-template-columns: minmax(0, 1fr) 110px 90px;
+    gap: 10px;
+  }
+  .management-row > div {
+    grid-column: 1/-1;
+  }
+  .management-row:has(> b) .group {
+    grid-column: 1/-1;
+  }
+}
+@media (max-width: 760px) {
+  .management .title p {
+    display: block;
+  }
+  .management-list {
+    padding: 0 14px;
+  }
+  .management .tools,
+  .management .tools select {
+    width: 100%;
+    max-width: none;
+  }
+  .permissions {
+    grid-template-columns: 1fr;
+  }
+  .management-row,
+  .management-row:has(> b) {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+  .management-row button {
+    font-size: 12px;
+  }
+  .management-row b {
+    font-size: 13px;
+  }
+  .management-row .badge {
+    font-size: 11px;
+  }
+  .management-row button svg {
+    display: none;
+  }
+  .toolbar select {
+    max-width: none;
+  }
+}

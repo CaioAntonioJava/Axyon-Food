@@ -41,16 +41,16 @@ class DemoData implements ApplicationRunner {
         var cafe = restaurants.save(new Restaurant("cafe-central", "Café Central", 400));
         accounts.register(house.id(), "loja@axyon.test", password);
         accounts.register(cafe.id(), "cafe@axyon.test", password);
-        products.save(new Product(cafe.id(), "Café coado", "Café da casa, 180 ml", 750));
-        products.save(new Product(cafe.id(), "Pão de queijo", "Porção com três unidades", 950));
-        products.save(new Product(house.id(), "Frango grelhado", "Arroz, feijão, legumes e filé de frango", 2690));
-        products.save(new Product(house.id(), "Bife à parmegiana", "Arroz, batata frita e molho de tomate", 3490));
-        products.save(new Product(house.id(), "Feijoada completa", "Arroz, couve, farofa e laranja", 3290));
-        products.save(new Product(house.id(), "Strogonoff de frango", "Arroz e batata palha", 2890));
-        products.save(new Product(house.id(), "Bowl vegetariano", "Grão-de-bico, legumes e folhas", 2490));
-        products.save(new Product(house.id(), "Suco de laranja", "Copo de 300 ml", 900));
-        products.save(new Product(house.id(), "Coca-Cola", "Lata de 350 ml", 700));
-        products.save(new Product(house.id(), "Pudim de leite", "Fatia individual", 850));
+        products.save(new Product(cafe.id(), "Café coado", "Café da casa, 180 ml", 750, "Bebidas"));
+        products.save(new Product(cafe.id(), "Pão de queijo", "Porção com três unidades", 950, "Lanches"));
+        products.save(new Product(house.id(), "Frango grelhado", "Arroz, feijão, legumes e filé de frango", 2690, "Pratos"));
+        products.save(new Product(house.id(), "Bife à parmegiana", "Arroz, batata frita e molho de tomate", 3490, "Pratos"));
+        products.save(new Product(house.id(), "Feijoada completa", "Arroz, couve, farofa e laranja", 3290, "Pratos"));
+        products.save(new Product(house.id(), "Strogonoff de frango", "Arroz e batata palha", 2890, "Pratos"));
+        products.save(new Product(house.id(), "Bowl vegetariano", "Grão-de-bico, legumes e folhas", 2490, "Pratos"));
+        products.save(new Product(house.id(), "Suco de laranja", "Copo de 300 ml", 900, "Bebidas"));
+        products.save(new Product(house.id(), "Coca-Cola", "Lata de 350 ml", 700, "Bebidas"));
+        products.save(new Product(house.id(), "Pudim de leite", "Fatia individual", 850, "Sobremesas"));
 
         var menu = service.menu(house.slug());
         var names = List.of("Lucas Costa", "Fernanda Alves", "Rafael Souza", "Camila Lima",

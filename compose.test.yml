@@ -1,0 +1,14 @@
+# Use with -p axyon-food-tests -f docker-compose.yml -f compose.test.yml.
+services:
+  mysql:
+    volumes: !override
+      - type: tmpfs
+        target: /var/lib/mysql
+  backend:
+    image: axyon-food-backend
+    ports: !override
+      - "127.0.0.1:18080:8080"
+  frontend:
+    image: axyon-food-frontend
+    ports: !override
+      - "127.0.0.1:13000:3000"
