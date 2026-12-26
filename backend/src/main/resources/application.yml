@@ -1,0 +1,28 @@
+spring:
+  datasource:
+    url: jdbc:mysql://${DB_HOST:localhost}:3306/axyon_food?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    username: axyon
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate.jdbc.time_zone: UTC
+  jackson:
+    deserialization:
+      fail-on-numbers-for-enums: true
+      accept-float-as-int: false
+server:
+  error:
+    include-message: never
+food:
+  secret: ${JWT_SECRET}
+  secure-cookie: ${SECURE_COOKIE:true}
+  demo: ${DEMO_ENABLED:false}
+  demo-password: ${DEMO_PASSWORD:}
+springdoc:
+  api-docs:
+    enabled: ${DOCS_ENABLED:false}
+  swagger-ui:
+    enabled: ${DOCS_ENABLED:false}

@@ -1,0 +1,128 @@
+package com.axyon.food.orders;
+
+import com.axyon.food.catalog.*;
+import com.axyon.food.restaurants.*;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.*;
+import java.util.*;
+import java.util.stream.*;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
+import static com.axyon.food.orders.FoodOrder.*;
+
+@Service
+@Transactional(readOnly = true)
+public class OrderService {
+    private final Orders orders;
+    private final Products products;
+    private final Restaurants restaurants;
+
+    OrderService(Orders orders, Products products, Restaurants restaurants) {
+        this.orders = orders;
+        this.products = products;
+        this.restaurants = restaurants;
+    }
+
+    public record Item(@Positive long productId, @Min(1) @Max(50) int quantity) {}
+    public record Request(@NotBlank @Size(max=60) String customer, @NotNull Mode mode,
+                          @Size(max=240) String address, @Size(max=240) String note,
+                          long slot, @NotEmpty @Size(max=50) List<@NotNull @Valid Item> items) {}
+    public record Slot(long time, int left) {}
+    public record Menu(String slug, String name, int deliveryFee, boolean paused,
+                       List<Product> products, List<Slot> slots) {}
+    record Ticket(long id, String token, String customer, Mode mode, String address, String note,
+                  long slot, long created, Stage stage, int total, List<Line> items) {
+        Ticket(FoodOrder o) {
+            this(o.id, o.token, o.customer, o.mode, o.address, o.note, o.slot, o.created,
+                o.stage, o.total, List.copyOf(o.items));
+        }
+    }
+    record Tracking(long id, Mode mode, long slot, Stage stage, int total, List<Line> items) {}
+    record Dashboard(Menu menu, int capacity, List<Ticket> orders) {}
+    record Settings(@Min(1) @Max(100) int capacity, @NotNull Boolean paused) {}
+    record Change(@NotNull Stage expected, boolean cancel) {}
+
+    public Menu menu(String slug) {
+        return menu(restaurants.findBySlug(slug).orElseThrow(OrderService::missing));
+    }
+
+    private Menu menu(Restaurant restaurant) {
+        return new Menu(restaurant.slug(), restaurant.name(), restaurant.deliveryFee(), restaurant.paused(),
+            products.findByRestaurantIdOrderById(restaurant.id()), slots(restaurant));
+    }
+
+    private List<Slot> slots(Restaurant restaurant) {
+        long interval = 15 * 60_000L;
+        long first = ((System.currentTimeMillis() + interval - 1) / interval + 2) * interval;
+        var booked = orders.occupancy(restaurant.id(), first, Stage.CANCELLED).stream()
+            .collect(Collectors.toMap(Orders.Occupancy::getSlot, Orders.Occupancy::getUsed));
+        return LongStream.range(0, 8).map(i -> first + i * interval)
+            .mapToObj(t -> new Slot(t, restaurant.paused() ? 0 :
+                Math.max(0, restaurant.capacity() - booked.getOrDefault(t, 0)))).toList();
+    }
+
+    Dashboard dashboard(long tenant) {
+        var restaurant = restaurants.findById(tenant).orElseThrow(OrderService::missing);
+        var tickets = orders.findByRestaurantIdOrderByIdDesc(tenant).stream().map(Ticket::new).toList();
+        return new Dashboard(menu(restaurant), restaurant.capacity(), tickets);
+    }
+
+    @Transactional
+    void configure(long tenant, Settings settings) {
+        restaurants.findLockedById(tenant).orElseThrow(OrderService::missing)
+            .configure(settings.capacity(), settings.paused());
+    }
+
+    @Transactional
+    public String place(String slug, Request request) {
+        // Serialize reservations and configuration changes only for this restaurant.
+        var restaurant = restaurants.findLockedBySlug(slug).orElseThrow(OrderService::missing);
+        if (slots(restaurant).stream().noneMatch(s -> s.time() == request.slot() && s.left() > 0)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Horário indisponível. Escolha outro.");
+        }
+        var order = new FoodOrder();
+        order.restaurantId = restaurant.id();
+        order.customer = request.customer().strip();
+        order.created = System.currentTimeMillis();
+        order.mode = request.mode();
+        order.slot = request.slot();
+        order.note = Objects.toString(request.note(), "").strip();
+        order.address = "";
+        if (order.mode == Mode.DELIVERY) {
+            order.address = Objects.toString(request.address(), "").strip();
+            if (order.address.length() < 5) throw invalid("Informe o endereço completo.");
+            order.total = restaurant.deliveryFee();
+        }
+
+        var catalog = products.findByRestaurantIdOrderById(restaurant.id()).stream()
+            .collect(Collectors.toMap(Product::getId, p -> p));
+        for (var item : request.items()) {
+            var product = catalog.remove(item.productId());
+            if (product == null) throw invalid("Produto inválido ou repetido.");
+            order.items.add(new Line(product.getId(), product.getName(), product.getPrice(), item.quantity()));
+            order.total = Math.addExact(order.total, Math.multiplyExact(product.getPrice(), item.quantity()));
+        }
+        return orders.save(order).token;
+    }
+
+    Tracking track(String token) {
+        var o = orders.findByToken(token).orElseThrow(OrderService::missing);
+        return new Tracking(o.id, o.mode, o.slot, o.stage, o.total, List.copyOf(o.items));
+    }
+
+    @Transactional
+    void change(long tenant, long id, Change change) {
+        orders.findByRestaurantIdAndId(tenant, id).orElseThrow(OrderService::missing)
+            .advance(change.expected(), change.cancel());
+    }
+
+    private static ResponseStatusException missing() {
+        return new ResponseStatusException(HttpStatus.NOT_FOUND, "Registro não encontrado.");
+    }
+
+    private static ResponseStatusException invalid(String message) {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, message);
+    }
+}
