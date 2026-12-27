@@ -3,6 +3,7 @@ import "@fontsource-variable/inter/index.css";
 import "./styles.css";
 import "./management.css";
 import "./menu.css";
+import "./operations.css";
 
 export const metadata: Metadata = {
   title: "Axyon Food | Gestão de pedidos",

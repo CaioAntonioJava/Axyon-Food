@@ -59,6 +59,17 @@ Em **Configurações**, escolha a cor, envie o logo e escreva uma apresentação
 
 O servidor recalcula o preço das opções. O pedido guarda cada variação em uma linha com os nomes, a composição e o preço unitário vigentes na venda.
 
+## Atendimento, pagamentos e relatórios
+
+O titular configura **Atendimento** em quatro abas. Clique em **Salvar atendimento** antes de sair. As lojas existentes começam com atendimento diário de 24 horas, frete padrão e as três formas de pagamento.
+
+- **Horários** — um turno por dia no fuso de São Paulo. Desmarque o dia para não iniciar turno. Horários iguais indicam 24 horas. Um fechamento anterior à abertura encerra o turno no dia seguinte. A loja oferece os oito próximos intervalos de 15 minutos dentro dos turnos, com pelo menos 30 minutos de antecedência e busca de até sete dias. É possível agendar fora do expediente. A pausa manual bloqueia todos os horários.
+- **Entregas** — habilite entrega ou mantenha apenas retirada. Sem bairros cadastrados, vale a taxa de Configurações. Com bairros, apenas os listados são atendidos. Cada bairro tem frete e mínimo sobre os produtos antes do desconto. O endereço é informado pelo cliente, sem geolocalização.
+- **Pagamento** — Pix, cartão e dinheiro são pagos na entrega ou retirada. Para dinheiro, o campo de troco aceita o valor entregue pelo cliente. O titular ou o balcão registra o recebimento nos detalhes do pedido. Ação manual, sem gateway ou estorno automático.
+- **Cupons** — um código por pedido, com valor fixo ou percentual, validade inclusiva opcional, mínimo e limite de usos por loja. O desconto deve ser menor que o subtotal dos produtos. O frete não recebe desconto. Cancelamentos liberam o uso. Reutilizar o mesmo código preserva a contagem histórica.
+
+**Relatórios** está disponível ao titular. O filtro usa a data de criação dos pedidos, inclusive as datas inicial e final, por até 93 dias. Vendas e ticket médio consideram pedidos concluídos com frete e desconto. A confirmação de recebimento é independente da conclusão. O ranking agrupa unidades por nome de produto antes dos descontos. O resumo destaca cancelamentos com recebimento registrado para conferência. Os pedidos anteriores à migração V4 ficam com forma de pagamento desconhecida e sem confirmação de recebimento.
+
 ## Organização
 
 O backend em `backend/` é um monólito modular Spring Boot com Spring Data JPA e Hibernate. Os módulos compartilham uma aplicação e um banco de dados.
@@ -98,6 +109,7 @@ npm run smoke --prefix frontend
 node frontend/tests/mysql.mjs
 node frontend/tests/management.mjs
 node frontend/tests/custom-menu.mjs
+node frontend/tests/operations.mjs
 Remove-Item Env:ISOLATED_TESTS
 docker compose -p axyon-food-tests -f docker-compose.yml -f compose.test.yml down
 ```
@@ -106,4 +118,4 @@ docker compose -p axyon-food-tests -f docker-compose.yml -f compose.test.yml dow
 
 O Compose é voltado ao desenvolvimento local. As portas HTTP estão restritas ao computador, o QR Code usa o endereço local e o MySQL fica na rede interna. O ambiente usa cookies para HTTP local, dados fictícios e documentação aberta. Não exponha essa configuração à internet.
 
-Antes de pilotos reais, faltam verificação de e-mail, recuperação de conta, regras de atendimento por loja, proteção contra abuso, HTTPS, backups e operação de produção. Pagamentos são combinados na entrega ou retirada. Assinaturas, administração central da Axyon e aplicativo nativo React Native ficam para etapas posteriores.
+Antes de pilotos reais, faltam verificação de e-mail, recuperação de conta, proteção contra abuso, HTTPS, backups e operação de produção. Assinaturas, administração central da Axyon e aplicativo nativo React Native ficam para etapas posteriores.

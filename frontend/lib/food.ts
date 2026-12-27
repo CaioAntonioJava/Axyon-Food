@@ -18,6 +18,8 @@ export type Product = {
   options: Options;
 };
 export type Menu = {
+  openNow: boolean;
+  service: Service;
   accent: string;
   logo: string | null;
   tagline: string;
@@ -39,6 +41,7 @@ export const stages = {
 };
 export type Stage = keyof typeof stages;
 export type Tracking = {
+  bill: Bill | null;
   id: number;
   mode: Mode;
   slot: number;
@@ -93,6 +96,53 @@ export const hour = (time: number) =>
 export const date = (time: number) =>
   new Date(time).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
 export const modes = { DELIVERY: "Entrega", PICKUP: "Retirada" };
+export const payments = { PIX: "Pix", CARD: "Cartão", CASH: "Dinheiro" };
+export type Payment = keyof typeof payments;
+export type Hours = { enabled: boolean; start: string; end: string };
+export type District = { name: string; fee: number; minimum: number };
+export type Service = {
+  week: Hours[];
+  delivery: boolean;
+  districts: District[];
+  payments: Payment[];
+};
+export type Coupon = {
+  code: string;
+  kind: "PERCENT" | "FIXED";
+  value: number;
+  minimum: number;
+  maxUses: number;
+  expires: string;
+  enabled: boolean;
+};
+export type Rules = { service: Service; coupons: Coupon[] };
+export type Bill = {
+  subtotal: number;
+  freight: number;
+  discount: number;
+  coupon: string;
+  payment: Payment | "UNKNOWN";
+  tendered: number | null;
+  change: number;
+  received: boolean;
+  neighborhood: string;
+};
+export const weekDays = [
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+  "Domingo",
+];
+export function hoursLabel(h: Hours) {
+  return !h.enabled
+    ? "Fechado"
+    : h.start === h.end
+      ? "24 horas"
+      : h.start + " – " + h.end + (h.end < h.start ? " (+1 dia)" : "");
+}
 export const number = (id: number) => "#" + String(id).padStart(4, "0");
 export class ApiError extends Error {
   constructor(

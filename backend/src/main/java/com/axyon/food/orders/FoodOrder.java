@@ -26,6 +26,13 @@ class FoodOrder {
     @Enumerated(EnumType.STRING) @JdbcTypeCode(SqlTypes.VARCHAR)
     Stage stage = Stage.NEW;
     int total;
+    String neighborhood = "";
+    int freight;
+    int discount;
+    String coupon = "";
+    String payment = "UNKNOWN";
+    Integer tendered;
+    boolean received;
 
     @ElementCollection
     @CollectionTable(name = "order_line", joinColumns = @JoinColumn(name = "order_id"))

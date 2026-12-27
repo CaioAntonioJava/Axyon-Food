@@ -10,7 +10,7 @@ import {
   number,
   Tracking,
 } from "../../lib/food";
-import { Brand, ErrorText, Lines } from "../../components/shared";
+import { Brand, ErrorText, Lines, Receipt } from "../../components/shared";
 import { CheckCircle2 } from "lucide-react";
 
 export default function Track() {
@@ -59,9 +59,7 @@ export default function Track() {
             {modes[order.mode]} · {date(order.slot)} às {hour(order.slot)}
           </p>
           <Lines order={order} prices />
-          <h3 className="row spread">
-            Total com frete <span>{money(order.total)}</span>
-          </h3>
+          <Receipt order={order} />
           <small>
             Guarde este link privado. A situação do pedido é atualizada
             automaticamente.

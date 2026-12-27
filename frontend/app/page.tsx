@@ -14,6 +14,8 @@ import {
   Copy,
   Check,
   Users,
+  CalendarClock,
+  ChartNoAxesCombined,
   Menu,
   X,
 } from "lucide-react";
@@ -34,7 +36,9 @@ import {
   Ticket,
 } from "../lib/food";
 import { Login } from "../components/login";
-import { Brand, ErrorText, Lines, Modal } from "../components/shared";
+import { Brand, ErrorText, Lines, Modal, Receipt } from "../components/shared";
+import { RulesPanel } from "../components/rules";
+import { Sales } from "../components/sales";
 import { Board } from "../components/board";
 import { Checkout } from "../components/checkout";
 import { Management } from "../components/management";
@@ -84,6 +88,8 @@ const links = [
   ["Histórico", History],
   ["Cardápio", BookOpen],
   ["Equipe", Users],
+  ["Atendimento", CalendarClock],
+  ["Relatórios", ChartNoAxesCombined],
   ["Configurações", Settings],
 ] as const;
 export default function Home() {
@@ -259,17 +265,27 @@ export default function Home() {
           <div className="row">
             <small>Atualizado às {hour(sync)}</small>
             <button
-              className={"badge " + (menu.paused ? "paused" : "open")}
+              className={
+                "badge " + (menu.paused || !menu.openNow ? "paused" : "open")
+              }
               disabled={!owner}
               onClick={() => open("Configurações")}
             >
               <i />
-              {menu.paused ? "Loja pausada" : "Loja aberta"}
+              {menu.paused
+                ? "Loja pausada"
+                : menu.openNow
+                  ? "Loja aberta"
+                  : "Fora do horário"}
             </button>
           </div>
         </header>
         <main>
-          {owner && (view === "Cardápio" || view === "Equipe") ? (
+          {owner && view === "Atendimento" ? (
+            <RulesPanel key={user.restaurantId} refresh={refresh} />
+          ) : owner && view === "Relatórios" ? (
+            <Sales key={user.restaurantId} />
+          ) : owner && (view === "Cardápio" || view === "Equipe") ? (
             <Management
               key={view + user.restaurantId}
               catalog={view === "Cardápio"}
@@ -390,7 +406,35 @@ export default function Home() {
                 {ticket.note && <p className="note">{ticket.note}</p>}
                 {!kitchen && (
                   <>
-                    <b>Total com frete {money(ticket.total)}</b>
+                    <Receipt order={ticket} />
+                    {ticket.bill &&
+                      !ticket.bill.received &&
+                      ticket.stage !== "CANCELLED" && (
+                        <button
+                          disabled={busy}
+                          className="primary"
+                          onClick={() => {
+                            if (
+                              confirm(
+                                "Confirma que recebeu " +
+                                  money(ticket.total) +
+                                  "?",
+                              )
+                            )
+                              mutate(
+                                "admin/orders/" + ticket.id + "/receipt",
+                                "PUT",
+                              );
+                          }}
+                        >
+                          Confirmar recebimento
+                        </button>
+                      )}
+                    {ticket.bill?.received && ticket.stage === "CANCELLED" && (
+                      <p className="note">
+                        Verifique o estorno deste pagamento.
+                      </p>
+                    )}
                     <a
                       href={"/acompanhar?t=" + ticket.token}
                       target="_blank"

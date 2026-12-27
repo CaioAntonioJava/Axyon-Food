@@ -75,7 +75,13 @@ function Card({
       <Lines order={o} />
       {o.note && <p className="note">{o.note}</p>}
       <div className="row spread">
-        <small>Para {hour(o.slot)}</small>
+        <small>
+          Para{" "}
+          {date(o.slot) !== date(Date.now())
+            ? date(o.slot).slice(0, 5) + " às "
+            : ""}
+          {hour(o.slot)}
+        </small>
         {!kitchen && <b>{money(o.total)}</b>}
       </div>
       <div className="row actions">

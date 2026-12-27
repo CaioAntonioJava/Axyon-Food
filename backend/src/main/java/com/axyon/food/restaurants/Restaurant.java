@@ -11,6 +11,12 @@ public class Restaurant {
     private int capacity;
     private boolean paused;
     private int deliveryFee;
+    @Convert(converter = BusinessRules.Storage.class)
+    @Column(length = 12000)
+    private BusinessRules businessRules;
+
+    public BusinessRules rules() { return businessRules == null ? BusinessRules.DEFAULT : businessRules; }
+    public void configureRules(BusinessRules rules) { businessRules = rules; }
     private String accent = "#cb411b";
     private String tagline = "";
     private String logo;

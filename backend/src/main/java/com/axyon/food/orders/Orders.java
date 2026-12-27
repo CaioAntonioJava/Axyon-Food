@@ -15,6 +15,10 @@ interface Orders extends Repository<FoodOrder, Long> {
     List<FoodOrder> findByRestaurantIdAndStageInOrderByIdDesc(long restaurantId, List<FoodOrder.Stage> stages);
 
     Optional<FoodOrder> findByToken(String token);
+    long countByRestaurantIdAndCouponAndStageNot(long tenant, String coupon, FoodOrder.Stage ignored);
+
+    @EntityGraph(attributePaths = "items")
+    List<FoodOrder> findByRestaurantIdAndCreatedGreaterThanEqualAndCreatedLessThan(long tenant, long start, long end);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<FoodOrder> findByRestaurantIdAndId(long restaurantId, long id);

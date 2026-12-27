@@ -1,6 +1,13 @@
 "use client";
 import { use, useEffect, useState, useCallback } from "react";
-import { api, imageUrl, Menu, message } from "../../lib/food";
+import {
+  api,
+  imageUrl,
+  Menu,
+  message,
+  weekDays,
+  hoursLabel,
+} from "../../lib/food";
 import { Brand, ErrorText } from "../../components/shared";
 import { Checkout } from "../../components/checkout";
 import { Store } from "lucide-react";
@@ -66,6 +73,35 @@ export default function Storefront({
               <small>Cardápio de demonstração · Use dados fictícios</small>
             </div>
           </header>
+          <details className="opening-times">
+            <summary>
+              {menu.paused
+                ? "Pedidos pausados"
+                : menu.slots.some((s) => s.left)
+                  ? "Horários de atendimento"
+                  : "Sem horários disponíveis"}{" "}
+              ·{" "}
+              {menu.service.delivery
+                ? "Entrega e retirada"
+                : "Somente retirada"}
+            </summary>
+            {menu.service.week.map((h, i) => (
+              <p className="row spread" key={i}>
+                {weekDays[i]}
+                <span>{hoursLabel(h)}</span>
+              </p>
+            ))}
+            <small>
+              Horário de São Paulo. Escolha um horário disponível ao fazer o
+              pedido.
+            </small>
+          </details>
+          {!menu.openNow && !menu.paused && menu.slots.length > 0 && (
+            <p className="note">
+              A loja está fora do horário de atendimento. Você pode agendar seu
+              pedido para o próximo turno.
+            </p>
+          )}
           <Checkout
             key={menu.slug}
             menu={menu}

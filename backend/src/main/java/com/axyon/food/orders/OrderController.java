@@ -28,6 +28,17 @@ class OrderController {
     @GetMapping("/public/track/{token}")
     Tracking track(@PathVariable String token) { return service.track(token); }
 
+    @PostMapping("/public/{slug}/discount")
+    Quote quote(@PathVariable String slug, @Valid @RequestBody DiscountRequest request) {
+        return service.quote(slug, request);
+    }
+
+    @PutMapping("/admin/orders/{id}/receipt")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void receive(@AuthenticationPrincipal Member user, @PathVariable long id) {
+        service.receive(user.restaurantId(), id);
+    }
+
     @GetMapping("/admin/dashboard")
     Dashboard dashboard(@AuthenticationPrincipal Member user) { return service.dashboard(user); }
 

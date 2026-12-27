@@ -1,7 +1,52 @@
 "use client";
 import { useEffect, useRef } from "react";
 import { Utensils, X } from "lucide-react";
-import { money, Tracking } from "../lib/food";
+import { money, Tracking, payments } from "../lib/food";
+
+export function Receipt({ order }: { order: Tracking }) {
+  const b = order.bill;
+  if (!b) return null;
+  return (
+    <div className="bill receipt">
+      <p className="row spread">
+        Subtotal<span>{money(b.subtotal)}</span>
+      </p>
+      {order.mode === "DELIVERY" && (
+        <p className="row spread">
+          Frete {b.neighborhood}
+          <span>{money(b.freight)}</span>
+        </p>
+      )}
+      {b.discount > 0 && (
+        <p className="row spread saving">
+          Cupom {b.coupon}
+          <span>− {money(b.discount)}</span>
+        </p>
+      )}
+      <h3 className="row spread">
+        Total<span>{money(order.total)}</span>
+      </h3>
+      <p className="row spread">
+        {b.payment === "UNKNOWN"
+          ? "Pagamento não informado"
+          : payments[b.payment]}
+        <span>
+          {b.received
+            ? "Recebido"
+            : order.stage === "CANCELLED"
+              ? "Cancelado"
+              : "A receber"}
+        </span>
+      </p>
+      {b.tendered !== null && (
+        <p className="row spread">
+          Troco para {money(b.tendered)}
+          <b>{money(b.change)}</b>
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function Brand() {
   return (

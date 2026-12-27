@@ -60,6 +60,55 @@ class ManagementTest {
     }
 
     @Test
+    void protectsRulesAndValidatesFreightCouponsCashAndSales() throws Exception {
+        var owner = register("payments");
+        var other = register("other-payments");
+        var rulesPath = API+"admin/rules";
+        var policy = (com.fasterxml.jackson.databind.node.ObjectNode) json(send(get(rulesPath),owner,null));
+        var service = (com.fasterxml.jackson.databind.node.ObjectNode) policy.path("service");
+        service.putArray("payments").add("CASH");
+        service.putArray("districts").addObject().put("name","Centro").put("fee",700).put("minimum",1000);
+        policy.putArray("coupons").addObject().put("code","FOOD10").put("enabled",true)
+            .put("maxUses",1).put("value",10).put("kind","PERCENT").put("minimum",1000);
+        send(put(rulesPath),owner,policy.toString()).andExpect(status().isNoContent());
+        var menu = json(send(get(API+"public/payments/menu"),null,null));
+        assertThat(menu.toString()).doesNotContain("FOOD10");
+        var slot = menu.at("/slots/3/time").asLong();
+        var product = json(send(post(PRODUCTS),owner,PRODUCT.formatted(2000,true))).get("id").asLong();
+        var order = """
+            {"customer":"Bia","mode":"DELIVERY","neighborhood":"Centro","address":"Rua A, 1",
+             "payment":"CASH","tendered":3000,"coupon":"food10","slot":%d,"expectedTotal":2500,
+             "items":[{"productId":%d,"quantity":1}]}
+            """.formatted(slot,product);
+        String submit = API+"public/payments/orders";
+        send(post(submit),null,order.replace("Centro","Bairro")).andExpect(status().isBadRequest());
+        send(post(submit),null,order.replace("3000","2400")).andExpect(status().isBadRequest());
+        send(post(submit),null,order.replace("CASH","PIX")).andExpect(status().isBadRequest());
+        send(post(API+"public/payments/discount"),null,order).andExpect(jsonPath("$.discount").value(200));
+        var token = json(send(post(submit),null,order).andExpect(status().isCreated())).get("token").asText();
+        send(post(submit),null,order).andExpect(status().isBadRequest());
+        var ticket = json(send(get(API+"public/track/"+token),null,null));
+        assertThat(ticket.at("/bill/change").asInt()).isEqualTo(500);
+        String path = API+"admin/orders/"+ticket.get("id").asLong();
+        send(put(path+"/receipt"),other,"").andExpect(status().isNotFound());
+        send(put(path+"/receipt"),owner,"").andExpect(status().isNoContent());
+        var today = java.time.LocalDate.now(com.axyon.food.restaurants.BusinessRules.ZONE);
+        var report = API+"admin/sales?start="+today+"&end="+today;
+        send(get(report),owner,null).andExpect(jsonPath("$.total").value(0));
+        for (var stage : java.util.List.of("NEW","PREPARING","READY","OUT_FOR_DELIVERY")) {
+            send(patch(path),owner,"{\"expected\":\""+stage+"\"}").andExpect(status().isNoContent());
+        }
+        send(get(report),owner,null).andExpect(jsonPath("$.total").value(2500))
+            .andExpect(jsonPath("$.received").value(2500)).andExpect(jsonPath("$.discounts").value(200))
+            .andExpect(jsonPath("$.freight").value(700)).andExpect(jsonPath("$.products[0].amount").value(2000));
+        send(get(report),other,null).andExpect(jsonPath("$.placed").value(0));
+        for (var day:service.get("week")) ((com.fasterxml.jackson.databind.node.ObjectNode)day).put("enabled",false);
+        send(put(rulesPath),owner,policy.toString()).andExpect(status().isNoContent());
+        send(get(API+"public/payments/menu"),null,null).andExpect(jsonPath("$.slots").isEmpty());
+        send(post(submit),null,order).andExpect(status().isConflict());
+    }
+
+    @Test
     void avoidsSlugConflictsAndRollsBackDuplicateOwner() throws Exception {
         register("unique-store");
         send(post(API+"registrations"), null, SIGNUP.formatted("unique-store","another")).andExpect(status().isConflict());
@@ -76,6 +125,8 @@ class ManagementTest {
         var entry = json(send(post(TEAM), owner, body).andExpect(status().isCreated()));
         var path = TEAM+"/"+entry.get("id").asLong();
         var staff = login("counter");
+        send(get(API+"admin/rules"),staff,null).andExpect(status().isForbidden());
+        send(get(API+"admin/sales"),staff,null).andExpect(status().isForbidden());
         send(get(BOARD), staff, null).andExpect(status().isOk());
         send(get(TEAM), staff, null).andExpect(status().isForbidden());
         send(post(PRODUCTS), staff, PRODUCT.formatted(100,true)).andExpect(status().isForbidden());

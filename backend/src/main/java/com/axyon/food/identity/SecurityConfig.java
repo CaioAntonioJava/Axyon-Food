@@ -48,10 +48,11 @@ class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/api/v1/public/**", "/swagger-ui/**",
                     "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/v1/session", "/api/v1/registrations",
-                    "/api/v1/public/*/orders").permitAll()
+                    "/api/v1/public/*/orders", "/api/v1/public/*/discount").permitAll()
                 .requestMatchers(HttpMethod.DELETE, "/api/v1/session").permitAll()
                 .requestMatchers(HttpMethod.GET, "/api/v1/admin/dashboard").authenticated()
                 .requestMatchers(HttpMethod.PATCH, "/api/v1/admin/orders/*").authenticated()
+                .requestMatchers(HttpMethod.PUT, "/api/v1/admin/orders/*/receipt").hasAnyRole("OWNER","COUNTER")
                 .requestMatchers("/api/v1/admin/**").hasRole("OWNER")
                 .anyRequest().denyAll())
             .oauth2ResourceServer(oauth -> oauth

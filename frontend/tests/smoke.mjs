@@ -50,10 +50,10 @@ try {
   const name = "Teste E2E " + Date.now();
   await client.locator("input[name=customer]").fill(name);
   const slot = await client
-    .locator("select option:enabled")
+    .locator("select[name=slot] option:enabled")
     .first()
     .getAttribute("value");
-  await client.locator("select").selectOption(slot);
+  await client.locator("select[name=slot]").selectOption(slot);
   await button(client, "Confirmar pedido").click();
   await client.getByText("Pedido recebido").waitFor();
   assert.match(await client.locator(".tracking h3").innerText(), /26,90/);

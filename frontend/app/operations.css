@@ -1,0 +1,276 @@
+.rules,
+.sales {
+  margin-bottom: 26px;
+}
+.rules {
+  max-width: 950px;
+}
+.rules fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.rule-tabs,
+.sales-period {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+.rule-tabs button[aria-pressed="true"],
+.sales-period button[aria-pressed="true"] {
+  background: var(--nav);
+  color: #fff;
+  border-color: var(--nav);
+}
+.rules .card {
+  padding: 24px;
+}
+.rules fieldset > div > p {
+  margin: 7px 0 20px;
+}
+.rules label,
+.sales-period label {
+  font-size: 13px;
+}
+.rules input:not([type="checkbox"]),
+.rules select {
+  width: 100%;
+  font-size: 14px;
+}
+.rule-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+.hours-row,
+.district-row {
+  display: grid;
+  gap: 16px;
+  border-top: 1px solid var(--stroke);
+  padding: 15px 0;
+}
+.hours-row {
+  grid-template-columns: 1.3fr 1fr 1fr;
+  align-items: center;
+}
+.hours-row label.row,
+.payment-option,
+.delivery-switch {
+  font-size: 14px;
+  font-weight: 600;
+}
+.hours-row:has(input[type="checkbox"]:not(:checked)) label:not(.row) {
+  opacity: 0.55;
+}
+.district-row {
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: end;
+}
+.district-row button {
+  margin-bottom: 8px;
+}
+.rules .icon {
+  color: #b54632;
+}
+.rules fieldset > div > button {
+  margin-top: 12px;
+}
+.coupon-block {
+  border-radius: 12px;
+  border: 1px solid var(--stroke);
+  padding: 16px;
+  margin: 14px 0;
+  background: var(--light);
+}
+.coupon-block .spread {
+  margin-bottom: 14px;
+}
+.save-rules {
+  border-top: 1px solid var(--stroke);
+  margin-top: 20px;
+  padding-top: 18px;
+  flex-wrap: wrap;
+}
+.save-rules span,
+.saving {
+  color: var(--green);
+  font-weight: 600;
+}
+.delivery-switch,
+.payment-option {
+  margin: 18px 0;
+}
+.opening-times {
+  margin: -6px 0 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.opening-times summary {
+  cursor: pointer;
+  font-weight: 570;
+  color: var(--ink);
+}
+.opening-times p {
+  max-width: 420px;
+}
+.coupon-entry .row {
+  margin-top: 7px;
+}
+.coupon-entry input {
+  flex: 1;
+}
+.coupon-entry button {
+  font-size: 13px;
+}
+.coupon-entry small {
+  display: block;
+  margin-top: 7px;
+}
+.below {
+  color: #a3371a;
+}
+.receipt {
+  border-top: 0;
+  padding-top: 0;
+}
+.receipt h3 {
+  margin: 5px 0;
+}
+.sales-period > .row {
+  align-items: end;
+  flex-wrap: wrap;
+}
+.report-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.breakdown {
+  padding: 22px;
+  min-width: 0;
+  max-height: 400px;
+  overflow: auto;
+}
+.breakdown h2 {
+  margin-bottom: 5px;
+  font-size: 18px;
+}
+.breakdown .bill {
+  margin-top: 18px;
+}
+.breakdown .bill p {
+  margin-top: 0;
+  font-size: 14px;
+}
+.breakdown b {
+  white-space: nowrap;
+  color: var(--ink);
+}
+.bucket {
+  margin-top: 18px;
+  overflow-wrap: anywhere;
+}
+.meter {
+  background: #edf0f5;
+  border-radius: 9px;
+  height: 7px;
+  margin-top: 8px;
+}
+.meter div {
+  background: var(--accent);
+  border-radius: 9px;
+  height: 100%;
+}
+.breakdown:nth-child(3) .meter div {
+  background: #4b80e0;
+}
+.breakdown:nth-child(4) .meter div {
+  background: #22a574;
+}
+.breakdown:last-child {
+  grid-column: 1/-1;
+}
+.sales .stats strong {
+  overflow-wrap: anywhere;
+  font-size: clamp(15px, 1.45vw, 23px);
+}
+@media (min-width: 1001px) and (max-height: 820px) {
+  aside {
+    padding-block: 14px;
+  }
+  aside .brand {
+    margin-bottom: 10px;
+  }
+  nav small {
+    margin-top: 14px;
+  }
+  aside button {
+    padding-block: 10px;
+  }
+}
+@media (max-width: 760px) {
+  .rule-tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .rule-tabs button,
+  .sales-period button {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .rules .card,
+  .breakdown {
+    padding: 14px;
+  }
+  .rule-grid,
+  .district-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .district-row label:first-child {
+    grid-column: 1/-1;
+  }
+  .district-row button {
+    justify-self: end;
+    grid-column: 2;
+  }
+  .hours-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .hours-row label.row {
+    grid-column: 1/-1;
+  }
+  .hours-row label,
+  .rules input,
+  .rule-grid label,
+  .sales-period label,
+  .sales-period input {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .rule-grid input,
+  .sales-period input,
+  .district-row input {
+    padding-inline: 7px;
+  }
+  .report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sales-period > .row:last-child {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+  .sales-period .primary {
+    grid-column: 1/-1;
+  }
+  .sales .stats .symbol {
+    display: none;
+  }
+  .coupon-block {
+    padding: 10px;
+  }
+}
